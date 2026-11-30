@@ -1,7 +1,7 @@
 replicaCount: 2
 
 image:
-  repository: 171379772789.dkr.ecr.eu-north-1.amazonaws.com/django-app
+  repository: ""
   tag: "latest"
   pullPolicy: IfNotPresent
 
