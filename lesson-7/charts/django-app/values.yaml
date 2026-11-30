@@ -19,8 +19,6 @@ config:
   POSTGRES_USER: "django_user"
   POSTGRES_DB: "django_db"
 
-secret:
-  POSTGRES_PASSWORD: "pass9764gd"
 
 autoscaling:
   enabled: true

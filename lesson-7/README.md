@@ -117,3 +117,19 @@ lesson-7/
 Database password (`POSTGRES_PASSWORD`) is stored in a Kubernetes Secret
 (`django-release-secret`), not in the ConfigMap. Other non-sensitive settings
 are stored in the ConfigMap and injected via `envFrom`.
+
+### VPC configuration details (recreated from Lesson 5)
+
+- VPC CIDR: 10.0.0.0/16
+- Public subnets: 10.0.1.0/24, 10.0.2.0/24, 10.0.3.0/24 (eu-north-1a, 1b, 1c)
+- Private subnets: 10.0.4.0/24, 10.0.5.0/24, 10.0.6.0/24 (eu-north-1a, 1b, 1c)
+- NAT Gateway + Internet Gateway
+- Route tables for public/private subnets
+
+### Deployment with dynamic ECR URL and Secret
+
+To avoid storing the database password and ECR URL in Git, pass them at install/upgrade time:
+
+helm upgrade --install django-release ./charts/django-app \
+  --set image.repository="$(terraform output -raw ecr_repository_url)" \
+  --set secret.POSTGRES_PASSWORD="<your-db-password>"
