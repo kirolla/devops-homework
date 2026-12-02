@@ -20,10 +20,10 @@ Components:
 
 ## 1. Infrastructure (Terraform)
 
-cd lesson-7
-terraform init
-terraform plan
-terraform apply
+    cd lesson-7
+    terraform init
+    terraform plan
+    terraform apply
 
 Outputs:
 - ecr_repository_url
@@ -34,81 +34,77 @@ Outputs:
 
 ## 2. Configure kubectl
 
-aws eks update-kubeconfig --name django-eks-cluster --region eu-north-1
-kubectl get nodes
+    aws eks update-kubeconfig --name django-eks-cluster --region eu-north-1
+    kubectl get nodes
 
 ## 3. Build and push Docker image to ECR
 
 From the Django project directory (devops-homework_3):
 
-aws ecr get-login-password --region eu-north-1 | docker login --username AWS --password-stdin <ACCOUNT_ID>.dkr.ecr.eu-north-1.amazonaws.com
+    aws ecr get-login-password --region eu-north-1 | docker login --username AWS --password-stdin <ACCOUNT_ID>.dkr.ecr.eu-north-1.amazonaws.com
 
 Build for linux/amd64 (EKS nodes are x86_64):
 
-docker buildx build --platform linux/amd64 -t django-app:amd64 .
-
-docker tag django-app:amd64 <ACCOUNT_ID>.dkr.ecr.eu-north-1.amazonaws.com/django-app:latest
-
-docker push <ACCOUNT_ID>.dkr.ecr.eu-north-1.amazonaws.com/django-app:latest
+    docker buildx build --platform linux/amd64 -t django-app:amd64 .
+    docker tag django-app:amd64 <ACCOUNT_ID>.dkr.ecr.eu-north-1.amazonaws.com/django-app:latest
+    docker push <ACCOUNT_ID>.dkr.ecr.eu-north-1.amazonaws.com/django-app:latest
 
 ## 4. Install metrics-server (for HPA)
 
-kubectl apply -f https://github.com/kubernetes-sigs/metrics-server/releases/latest/download/components.yaml
-
-kubectl top nodes
+    kubectl apply -f https://github.com/kubernetes-sigs/metrics-server/releases/latest/download/components.yaml
+    kubectl top nodes
 
 ## 5. Deploy Helm chart
 
-helm upgrade --install django-release ./charts/django-app \
-  --set image.repository="$(terraform output -raw ecr_repository_url)" \
-  --set secret.POSTGRES_PASSWORD="<your-db-password>"
+    helm upgrade --install django-release ./charts/django-app \
+      --set image.repository="$(terraform output -raw ecr_repository_url)" \
+      --set secret.POSTGRES_PASSWORD="<your-db-password>"
 
 Upgrade after changes:
 
-helm upgrade django-release ./charts/django-app
-
-kubectl rollout restart deployment/django-release-django
+    helm upgrade django-release ./charts/django-app
+    kubectl rollout restart deployment/django-release-django
 
 ## 6. Verify
 
-kubectl get pods
-kubectl get svc django-release-service
-kubectl get hpa
-kubectl get configmap django-release-config
+    kubectl get pods
+    kubectl get svc django-release-service
+    kubectl get hpa
+    kubectl get configmap django-release-config
 
 Check the app:
 
-curl -I http://a2628a27465114ac881413f0869e632d-619764818.eu-north-1.elb.amazonaws.com
+    curl -I http://a2628a27465114ac881413f0869e632d-619764818.eu-north-1.elb.amazonaws.com
 Expected: HTTP/1.1 200 OK
 
 HPA test:
 
-kubectl run -it --rm load-generator --image=busybox --restart=Never -- sh -c "while true; do wget -q -O- http://django-release-service; done"
-
-kubectl get hpa -w
+    kubectl run -it --rm load-generator --image=busybox --restart=Never -- sh -c "while true; do wget -q -O- http://django-release-service; done"
+    kubectl get hpa -w
 REPLICAS grows up to 6 at CPU > 70%
 
 ## Project structure
 
-lesson-7/
-  main.tf
-  backend.tf
-  outputs.tf
-  modules/
-    ecr/
-    eks/
-    vpc/
-    s3-backend/
-  charts/
-    django-app/
-      Chart.yaml
-      values.yaml
-      templates/
-        deployment.yaml
-        service.yaml
-        configmap.yaml
-        secret.yaml
-        hpa.yaml
+    lesson-7/
+      main.tf
+      backend.tf
+      outputs.tf
+      modules/
+        ecr/
+        eks/
+        vpc/
+        s3-backend/
+      charts/
+        django-app/
+          Chart.yaml
+          values.yaml
+          templates/
+            deployment.yaml
+            service.yaml
+            configmap.yaml
+            secret.yaml
+            hpa.yaml
+
 ### Примітка щодо використання VPC
 
 У попередньому домашньому завданні (ДЗ5) було створено VPC з конфігурацією, яка використовувалася для розгортання інфраструктури.
@@ -133,30 +129,29 @@ are stored in the ConfigMap and injected via `envFrom`.
 
 To avoid storing the database password and ECR URL in Git, pass them at install/upgrade time:
 
-helm upgrade --install django-release ./charts/django-app \
-  --set image.repository="$(terraform output -raw ecr_repository_url)" \
-  --set secret.POSTGRES_PASSWORD="<your-db-password>"
+    helm upgrade --install django-release ./charts/django-app \
+      --set image.repository="$(terraform output -raw ecr_repository_url)" \
+      --set secret.POSTGRES_PASSWORD="<your-db-password>"
 
 ## Verification output
 
-kubectl get pods:
+    kubectl get pods:
 
-NAME                                    READY   STATUS    RESTARTS   AGE
-django-release-django-5b8659845-fn57w   1/1     Running   0          10m
-django-release-django-5b8659845-hn8n4   1/1     Running   0          10m
+    NAME                                    READY   STATUS    RESTARTS   AGE
+    django-release-django-5b8659845-fn57w   1/1     Running   0          10m
+    django-release-django-5b8659845-hn8n4   1/1     Running   0          10m
 
-kubectl get svc django-release-service:
+    kubectl get svc django-release-service:
 
-NAME                     TYPE           CLUSTER-IP       EXTERNAL-IP                                                               PORT(S)
-django-release-service   LoadBalancer   172.20.202.213   a2628a27465114ac881413f0869e632d-619764818.eu-north-1.elb.amazonaws.com   80:30841/TCP
+    NAME                     TYPE           CLUSTER-IP       EXTERNAL-IP                                                               PORT(S)
+    django-release-service   LoadBalancer   172.20.202.213   a2628a27465114ac881413f0869e632d-619764818.eu-north-1.elb.amazonaws.com   80:30841/TCP
 
-kubectl get hpa:
+    kubectl get hpa:
 
-NAME                 REFERENCE                          TARGETS       MINPODS   MAXPODS   REPLICAS
-django-release-hpa   Deployment/django-release-django   cpu: 1%/70%   2         6         2
+    NAME                 REFERENCE                          TARGETS       MINPODS   MAXPODS   REPLICAS
+    django-release-hpa   Deployment/django-release-django   cpu: 1%/70%   2         6         2
 
-HTTP check:
+    HTTP check:
 
-curl -I http://a2628a27465114ac881413f0869e632d-619764818.eu-north-1.elb.amazonaws.com
-HTTP/1.1 200 OK
-
+    curl -I http://a2628a27465114ac881413f0869e632d-619764818.eu-north-1.elb.amazonaws.com
+    HTTP/1.1 200 OK
