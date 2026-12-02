@@ -78,7 +78,7 @@ kubectl get configmap django-release-config
 
 Check the app:
 
-curl -I http://<EXTERNAL-IP>
+curl -I http://a2628a27465114ac881413f0869e632d-619764818.eu-north-1.elb.amazonaws.com
 Expected: HTTP/1.1 200 OK
 
 HPA test:
