@@ -59,7 +59,9 @@ kubectl top nodes
 
 ## 5. Deploy Helm chart
 
-helm install django-release ./charts/django-app
+helm upgrade --install django-release ./charts/django-app \
+  --set image.repository="$(terraform output -raw ecr_repository_url)" \
+  --set secret.POSTGRES_PASSWORD="<your-db-password>"
 
 Upgrade after changes:
 
@@ -105,6 +107,7 @@ lesson-7/
         deployment.yaml
         service.yaml
         configmap.yaml
+        secret.yaml
         hpa.yaml
 ### Примітка щодо використання VPC
 
@@ -133,3 +136,72 @@ To avoid storing the database password and ECR URL in Git, pass them at install/
 helm upgrade --install django-release ./charts/django-app \
   --set image.repository="$(terraform output -raw ecr_repository_url)" \
   --set secret.POSTGRES_PASSWORD="<your-db-password>"
+
+## Verification output
+
+kubectl get pods:
+
+NAME                                    READY   STATUS    RESTARTS   AGE
+django-release-django-5b8659845-fn57w   1/1     Running   0          10m
+django-release-django-5b8659845-hn8n4   1/1     Running   0          10m
+
+kubectl get svc django-release-service:
+
+NAME                     TYPE           CLUSTER-IP       EXTERNAL-IP                                                               PORT(S)
+django-release-service   LoadBalancer   172.20.202.213   a2628a27465114ac881413f0869e632d-619764818.eu-north-1.elb.amazonaws.com   80:30841/TCP
+
+kubectl get hpa:
+
+NAME                 REFERENCE                          TARGETS       MINPODS   MAXPODS   REPLICAS
+django-release-hpa   Deployment/django-release-django   cpu: 1%/70%   2         6         2
+
+HTTP check:
+
+curl -I http://a2628a27465114ac881413f0869e632d-619764818.eu-north-1.elb.amazonaws.com
+HTTP/1.1 200 OK
+
+## Verification output
+
+kubectl get pods:
+
+NAME                                    READY   STATUS    RESTARTS   AGE
+django-release-django-5b8659845-fn57w   1/1     Running   0          10m
+django-release-django-5b8659845-hn8n4   1/1     Running   0          10m
+
+kubectl get svc django-release-service:
+
+NAME                     TYPE           CLUSTER-IP       EXTERNAL-IP                                                               PORT(S)
+django-release-service   LoadBalancer   172.20.202.213   a2628a27465114ac881413f0869e632d-619764818.eu-north-1.elb.amazonaws.com   80:30841/TCP
+
+kubectl get hpa:
+
+NAME                 REFERENCE                          TARGETS       MINPODS   MAXPODS   REPLICAS
+django-release-hpa   Deployment/django-release-django   cpu: 1%/70%   2         6         2
+
+HTTP check:
+
+curl -I http://a2628a27465114ac881413f0869e632d-619764818.eu-north-1.elb.amazonaws.com
+HTTP/1.1 200 OK
+
+## Verification output
+
+kubectl get pods:
+
+NAME                                    READY   STATUS    RESTARTS   AGE
+django-release-django-5b8659845-fn57w   1/1     Running   0          10m
+django-release-django-5b8659845-hn8n4   1/1     Running   0          10m
+
+kubectl get svc django-release-service:
+
+NAME                     TYPE           CLUSTER-IP       EXTERNAL-IP                                                               PORT(S)
+django-release-service   LoadBalancer   172.20.202.213   a2628a27465114ac881413f0869e632d-619764818.eu-north-1.elb.amazonaws.com   80:30841/TCP
+
+kubectl get hpa:
+
+NAME                 REFERENCE                          TARGETS       MINPODS   MAXPODS   REPLICAS
+django-release-hpa   Deployment/django-release-django   cpu: 1%/70%   2         6         2
+
+HTTP check:
+
+curl -I http://a2628a27465114ac881413f0869e632d-619764818.eu-north-1.elb.amazonaws.com
+HTTP/1.1 200 OK
