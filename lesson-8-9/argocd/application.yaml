@@ -6,9 +6,9 @@ metadata:
 spec:
   project: default
   source:
-    repoURL: https://github.com/kirolla/devops-homework.git
-    targetRevision: lesson-8-9
-    path: lesson-8-9/charts/django-app
+    repoURL: https://github.com/kirolla/django-gitops.git
+    targetRevision: main
+    path: django-app
     helm:
       valueFiles:
         - values.yaml
