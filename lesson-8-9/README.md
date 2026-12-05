@@ -16,7 +16,7 @@
 - Kubernetes (Amazon EKS)
 - Helm
 - Argo CD
-- AWS (eu-central-1)
+- AWS (eu-north-1)
 
 ## Структура проекта
 

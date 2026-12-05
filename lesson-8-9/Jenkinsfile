@@ -2,7 +2,7 @@ pipeline {
     agent any
 
     environment {
-        AWS_REGION = 'eu-central-1'
+        AWS_REGION = 'eu-north-1'
         AWS_ACCOUNT_ID = '171379772789'
         ECR_REPOSITORY = 'lesson-8-9-dev-django-app'
         IMAGE_TAG = "${BUILD_NUMBER}"

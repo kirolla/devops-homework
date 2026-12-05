@@ -1,13 +1,13 @@
 variable "aws_region" {
   description = "AWS region for Terraform backend resources"
   type        = string
-  default     = "eu-central-1"
+  default     = "eu-north-1"
 }
 
 variable "state_bucket_name" {
   description = "Globally unique S3 bucket name for Terraform state"
   type        = string
-  default     = "lesson-8-9-tfstate-171379772789-eu-central-1"
+  default     = "lesson-8-9-tfstate-171379772789-eu-north-1"
 }
 
 variable "dynamodb_table_name" {
