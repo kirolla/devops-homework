@@ -1,0 +1,61 @@
+pipeline {
+    agent any
+
+    environment {
+        AWS_REGION = 'eu-central-1'
+        AWS_ACCOUNT_ID = '171379772789'
+        ECR_REPOSITORY = 'lesson-8-9-dev-django-app'
+        IMAGE_TAG = "${BUILD_NUMBER}"
+        ECR_REGISTRY = "${AWS_ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com"
+    }
+
+    stages {
+        stage('Checkout') {
+            steps {
+                checkout scm
+            }
+        }
+
+        stage('Validate files') {
+            steps {
+                sh '''
+                    test -f Dockerfile
+                    test -f requirements.txt
+                    test -f manage.py
+                    test -f charts/django-app/Chart.yaml
+                    echo "Project files found"
+                '''
+            }
+        }
+
+        stage('Build and Push with Kaniko') {
+            steps {
+                sh '''
+                    mkdir -p /kaniko/.docker
+
+                    ECR_PASSWORD=$(aws ecr get-login-password --region "$AWS_REGION")
+                    ECR_AUTH=$(printf 'AWS:%s' "$ECR_PASSWORD" | base64 | tr -d '\n')
+
+                    printf '{"auths":{"%s":{"auth":"%s"}}}' "$ECR_REGISTRY" "$ECR_AUTH" > /kaniko/.docker/config.json
+
+                    chmod 600 /kaniko/.docker/config.json
+
+                    /kaniko/executor \
+                      --context "${WORKSPACE}" \
+                      --dockerfile "${WORKSPACE}/Dockerfile" \
+                      --destination "${ECR_REGISTRY}/${ECR_REPOSITORY}:${IMAGE_TAG}" \
+                      --destination "${ECR_REGISTRY}/${ECR_REPOSITORY}:latest"
+                '''
+            }
+        }
+    }
+
+    post {
+        success {
+            echo 'CI pipeline completed successfully!'
+        }
+        failure {
+            echo 'CI pipeline failed!'
+        }
+    }
+}
