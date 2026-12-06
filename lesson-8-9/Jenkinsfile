@@ -1,5 +1,7 @@
 pipeline {
-    agent any
+    agent {
+        label 'kaniko'
+    }
 
     environment {
         AWS_REGION = 'eu-north-1'
@@ -19,80 +21,20 @@ pipeline {
 
         stage('Validate files') {
             steps {
-                dir('lesson-8-9') {
-                    sh '''
-                        test -f Dockerfile
-                        test -f requirements.txt
-                        test -f manage.py
-                        test -f charts/django-app/Chart.yaml
-                        echo "Project files found"
-                    '''
-                }
+                sh '''
+                    test -f lesson-8-9/Dockerfile
+                    test -f lesson-8-9/requirements.txt
+                    test -f lesson-8-9/manage.py
+                    test -f lesson-8-9/charts/django-app/Chart.yaml
+                    echo "Project files found"
+                '''
             }
         }
 
-        stage('Build and Push with Kaniko') {
+        stage('Check Kaniko Agent') {
             steps {
-                dir('lesson-8-9') {
-                    sh '''
-                        mkdir -p /kaniko/.docker
-
-                        ECR_PASSWORD=$(aws ecr get-login-password --region "$AWS_REGION")
-                        ECR_AUTH=$(printf 'AWS:%s' "$ECR_PASSWORD" | base64 | tr -d '\\n')
-
-                        printf '{"auths":{"%s":{"auth":"%s"}}}' "$ECR_REGISTRY" "$ECR_AUTH" > /kaniko/.docker/config.json
-
-                        chmod 600 /kaniko/.docker/config.json
-
-                        /kaniko/executor \
-                          --context "${WORKSPACE}/lesson-8-9" \
-                          --dockerfile "${WORKSPACE}/lesson-8-9/Dockerfile" \
-                          --destination "${ECR_REGISTRY}/${ECR_REPOSITORY}:${IMAGE_TAG}" \
-                          --destination "${ECR_REGISTRY}/${ECR_REPOSITORY}:latest"
-                    '''
-                }
-            }
-        }
-
-        stage('Update GitOps repository') {
-            steps {
-                withCredentials([
-                    string(credentialsId: 'github-token', variable: 'GITHUB_TOKEN')
-                ]) {
-                    dir('gitops') {
-                        deleteDir()
-
-                        sh '''
-                            git clone --branch main "$GITOPS_REPO" .
-
-                            sed -i -E "s|^([[:space:]]*tag:).*|\\1 ${IMAGE_TAG}|" django-app/values.yaml
-
-                            git config user.name "Jenkins"
-                            git config user.email "jenkins@localhost"
-
-                            git add django-app/values.yaml
-
-                            if ! git diff --cached --quiet; then
-                                git commit -m "[skip ci] Update image tag to ${IMAGE_TAG}"
-                            fi
-
-                            cat > "$WORKSPACE/git-askpass.sh" <<'ASKPASS'
-#!/bin/sh
-case "$1" in
-    *Username*) printf '%s\n' 'x-access-token' ;;
-    *Password*) printf '%s\n' "$GITHUB_TOKEN" ;;
-esac
-ASKPASS
-
-                            chmod 700 "$WORKSPACE/git-askpass.sh"
-
-                            GIT_ASKPASS="$WORKSPACE/git-askpass.sh" \
-                            GIT_TERMINAL_PROMPT=0 \
-                            git push origin main
-
-                            rm -f "$WORKSPACE/git-askpass.sh"
-                        '''
-                    }
+                container('kaniko') {
+                    sh '/kaniko/executor version'
                 }
             }
         }
