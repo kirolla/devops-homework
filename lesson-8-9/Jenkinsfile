@@ -4,12 +4,9 @@ pipeline {
     }
 
     environment {
-        AWS_REGION = 'eu-north-1'
-        AWS_ACCOUNT_ID = '171379772789'
-        ECR_REPOSITORY = 'lesson-8-9-dev-django-app'
+        REGISTRY = 'host.docker.internal:5001'
+        IMAGE_NAME = 'django-app'
         IMAGE_TAG = "${BUILD_NUMBER}"
-        ECR_REGISTRY = "${AWS_ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com"
-        GITOPS_REPO = 'https://github.com/kirolla/django-gitops.git'
     }
 
     stages {
@@ -31,10 +28,17 @@ pipeline {
             }
         }
 
-        stage('Check Kaniko Agent') {
+        stage('Build and Push Image') {
             steps {
                 container('kaniko') {
-                    sh '/kaniko/executor version'
+                    sh '''
+                        /kaniko/executor \
+                          --context=dir://$WORKSPACE/lesson-8-9 \
+                          --dockerfile=$WORKSPACE/lesson-8-9/Dockerfile \
+                          --destination=$REGISTRY/$IMAGE_NAME:$IMAGE_TAG \
+                          --insecure \
+                          --cache=true
+                    '''
                 }
             }
         }
@@ -42,10 +46,10 @@ pipeline {
 
     post {
         success {
-            echo 'CI/CD pipeline completed successfully!'
+            echo 'Docker image built and pushed successfully!'
         }
         failure {
-            echo 'CI/CD pipeline failed!'
+            echo 'Pipeline failed!'
         }
     }
 }
