@@ -13,17 +13,34 @@ spec:
     - sleep
     args:
     - "9999999"
+    volumeMounts:
+    - name: docker-config
+      mountPath: /kaniko/.docker
   - name: git
     image: alpine/git:v2.45.2
     command:
     - sleep
     args:
     - "9999999"
+  - name: aws-cli
+    image: amazon/aws-cli:2.15.17
+    command:
+    - sleep
+    args:
+    - "9999999"
+    volumeMounts:
+    - name: docker-config
+      mountPath: /root/.docker
+  volumes:
+  - name: docker-config
+    emptyDir: {}
 """
         }
     }
     environment {
         ECR_REPO = "171379772789.dkr.ecr.eu-north-1.amazonaws.com/django-app"
+        ECR_REGISTRY = "171379772789.dkr.ecr.eu-north-1.amazonaws.com"
+        AWS_REGION = "eu-north-1"
         IMAGE_TAG = "${BUILD_NUMBER}"
         GIT_REPO = "https://github.com/kirolla/devops-homework.git"
     }
@@ -35,10 +52,26 @@ spec:
                 }
             }
         }
+        stage('Authenticate to ECR') {
+            steps {
+                container('aws-cli') {
+                    sh '''
+                    # Получаем токен и создаем Docker config (IRSA дает права)
+                    aws ecr get-login-password --region ${AWS_REGION} | \
+                    docker login --username AWS --password-stdin ${ECR_REGISTRY}
+                    
+                    # Копируем config.json в общий volume для Kaniko
+                    mkdir -p /root/.docker
+                    cp /root/.docker/config.json /kaniko/.docker/config.json || true
+                    '''
+                }
+            }
+        }
         stage('Build and Push to ECR') {
             steps {
                 container('kaniko') {
                     sh '''
+                    # Kaniko прочитает /kaniko/.docker/config.json
                     /kaniko/executor \
                       --context=`pwd` \
                       --dockerfile=`pwd`/Dockerfile \
@@ -53,22 +86,13 @@ spec:
                 container('git') {
                     withCredentials([string(credentialsId: 'github-token', variable: 'GITHUB_TOKEN')]) {
                         sh '''
-                        # Устанавливаем yq прямо в контейнер git
                         wget https://github.com/mikefarah/yq/releases/download/v4.44.3/yq_linux_amd64 -O /usr/bin/yq && chmod +x /usr/bin/yq
-                        
-                        # Настройка Git
                         git config --global user.email "jenkins@example.com"
                         git config --global user.name "Jenkins"
-                        
-                        # Клонируем репозиторий
                         git clone https://${GITHUB_TOKEN}@github.com/kirolla/devops-homework.git repo
                         cd repo
                         git checkout lesson-8-9
-                        
-                        # Обновляем тег в values.yaml
                         yq e '.image.tag = strenv(IMAGE_TAG)' -i lesson-8-9/charts/django-app/values.yaml
-                        
-                        # Коммитим и пушим
                         git add lesson-8-9/charts/django-app/values.yaml
                         git commit -m "chore: update image tag to ${IMAGE_TAG}"
                         git push origin lesson-8-9

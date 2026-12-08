@@ -84,3 +84,25 @@ resource "kubernetes_secret_v1" "django_secret" {
   depends_on = [module.argo_cd]
 }
 
+
+# --- Секрет для доступа Argo CD к приватному GitHub ---
+resource "kubernetes_secret_v1" "argocd_repo_secret" {
+  metadata {
+    name      = "repo-devops-homework"
+    namespace = "argocd"
+    labels = {
+      "argocd.argoproj.io/secret-type" = "repository"
+    }
+  }
+
+  data = {
+    type     = "git"
+    url      = "https://github.com/kirolla/devops-homework.git"
+    username = "git"
+    password = var.github_token
+  }
+
+  type = "Opaque"
+
+  depends_on = [module.argo_cd]
+}

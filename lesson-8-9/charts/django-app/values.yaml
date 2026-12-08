@@ -11,7 +11,7 @@ service:
   targetPort: 8000
 
 config:
-  DEBUG: "False"
+  DJANGO_DEBUG: "False"
   DJANGO_ALLOWED_HOSTS: "*"
 
 autoscaling:
