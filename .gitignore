@@ -10,3 +10,7 @@ __pycache__/
 *.swp
 lesson-5/
 *.zip
+terraform-state-backup.json
+*.tfplan
+*.tfstate.*
+!lesson-8-9/.terraform.lock.hcl

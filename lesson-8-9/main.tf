@@ -1,51 +1,51 @@
-# Здесь будут вызываться модули
-
-module "s3_backend" {
-  source      = "./modules/s3-backend"
-  bucket_name = "terraform-state-${var.project_name}-${random_id.suffix.hex}"
-  table_name  = "terraform-locks"
+provider "aws" {
+  region = var.aws_region
 }
 
-resource "random_id" "suffix" {
-  byte_length = 4
-}
-
-# --- Вызов модуля VPC ---
 module "vpc" {
-  source       = "./modules/vpc"
-  cluster_name = var.project_name
+  source = "./modules/vpc"
+
+  cluster_name = var.cluster_name
+  vpc_cidr     = var.vpc_cidr
+  azs          = var.azs
 }
 
-# --- Вызов модуля EKS ---
-module "eks" {
-  source       = "./modules/eks"
-  cluster_name = var.project_name
-  vpc_id       = module.vpc.vpc_id
-  subnet_ids   = module.vpc.private_subnets
-  depends_on   = [module.vpc]
-}
-
-# --- Вызов модуля ECR ---
 module "ecr" {
-  source   = "./modules/ecr"
-  ecr_name = "${var.project_name}-ecr"
+  source = "./modules/ecr"
+
+  repository_name = var.ecr_repository_name
 }
 
-# --- Вызов модуля Jenkins ---
+module "eks" {
+  source = "./modules/eks"
+
+  cluster_name    = var.cluster_name
+  cluster_version = var.cluster_version
+  vpc_id          = module.vpc.vpc_id
+  subnet_ids      = module.vpc.private_subnets
+
+  node_instance_type = var.node_instance_type
+  desired_size       = var.desired_size
+  min_size           = var.min_size
+  max_size           = var.max_size
+
+  ecr_repository_arn = module.ecr.repository_arn
+}
+
 module "jenkins" {
-  source       = "./modules/jenkins"
-  cluster_name = var.project_name
-  aws_region   = var.aws_region
-  ecr_repo_arn = module.ecr.repository_arn
+  source = "./modules/jenkins"
   github_token = var.github_token
-  depends_on   = [module.eks]
-}
 
-# --- Вызов модуля Argo CD ---
-module "argo_cd" {
-  source       = "./modules/argo_cd"
-  cluster_name = var.project_name
-  depends_on   = [module.eks]
+  providers = {
+    kubernetes = kubernetes
+    helm       = helm
+  }
+
+  jenkins_ecr_role_arn = module.eks.jenkins_ecr_role_arn
+
+  depends_on = [
+    module.eks
+  ]
 }
 
 # --- Секрет для Django (создается в обход Argo CD) ---

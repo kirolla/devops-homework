@@ -6,7 +6,7 @@ variable "cluster_name" {
 variable "cluster_version" {
   description = "Kubernetes version"
   type        = string
-  default     = "1.30"
+  default     = "1.31"
 }
 
 variable "vpc_id" {
@@ -15,30 +15,35 @@ variable "vpc_id" {
 }
 
 variable "subnet_ids" {
-  description = "List of subnet IDs for EKS"
+  description = "Subnet IDs for EKS"
   type        = list(string)
 }
 
-variable "node_instance_types" {
-  description = "EC2 instance types for node group"
-  type        = list(string)
-  default     = ["t3.medium"]
+variable "node_instance_type" {
+  description = "EC2 instance type for nodes"
+  type        = string
+  default     = "t3.medium"
 }
 
-variable "node_desired_size" {
+variable "desired_size" {
   description = "Desired number of nodes"
   type        = number
-  default     = 2
+  default     = 1
 }
 
-variable "node_min_size" {
+variable "min_size" {
   description = "Minimum number of nodes"
   type        = number
   default     = 1
 }
 
-variable "node_max_size" {
+variable "max_size" {
   description = "Maximum number of nodes"
   type        = number
-  default     = 3
+  default     = 1
+}
+
+variable "ecr_repository_arn" {
+  description = "ECR repository ARN allowed for Jenkins image pushes"
+  type        = string
 }

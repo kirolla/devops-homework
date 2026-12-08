@@ -25,7 +25,7 @@ controller:
               - string:
                   scope: GLOBAL
                   id: "github-token"
-                  secret: "dummy-token"
+                  secret: "${GITHUB_TOKEN}"
                   description: "GitHub Token for Pipeline"
       jobs: |
         jobs:

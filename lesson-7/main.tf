@@ -21,4 +21,5 @@ module "eks" {
   cluster_name = "django-eks-cluster"
   vpc_id       = module.vpc.vpc_id
   subnet_ids   = module.vpc.private_subnet_ids
+  ecr_repository_arn = module.ecr.repository_arn
 }
