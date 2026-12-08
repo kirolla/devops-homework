@@ -30,7 +30,7 @@ spec:
     - "9999999"
     volumeMounts:
     - name: docker-config
-      mountPath: /root/.docker
+      mountPath: /kaniko/.docker
   volumes:
   - name: docker-config
     emptyDir: {}
@@ -56,13 +56,9 @@ spec:
             steps {
                 container('aws-cli') {
                     sh '''
-                    # Получаем токен и создаем Docker config (IRSA дает права)
-                    aws ecr get-login-password --region ${AWS_REGION} | \
-                    docker login --username AWS --password-stdin ${ECR_REGISTRY}
-                    
-                    # Копируем config.json в общий volume для Kaniko
-                    mkdir -p /root/.docker
-                    cp /root/.docker/config.json /kaniko/.docker/config.json || true
+                    TOKEN=$(aws ecr get-login-password --region ${AWS_REGION})
+                    mkdir -p /kaniko/.docker
+                    echo "{\"auths\":{\"${ECR_REGISTRY}\":{\"auth\":\"$(echo -n "AWS:${TOKEN}" | base64)\"}}}" > /kaniko/.docker/config.json
                     '''
                 }
             }
@@ -71,7 +67,6 @@ spec:
             steps {
                 container('kaniko') {
                     sh '''
-                    # Kaniko прочитает /kaniko/.docker/config.json
                     /kaniko/executor \
                       --context=`pwd` \
                       --dockerfile=`pwd`/Dockerfile \

@@ -28,7 +28,3 @@ output "oidc_issuer_url" {
   value       = aws_eks_cluster.this.identity[0].oidc[0].issuer
 }
 
-output "jenkins_ecr_role_arn" {
-  description = "IAM Role ARN for Jenkins Agent ECR access"
-  value       = aws_iam_role.jenkins_ecr.arn
-}
