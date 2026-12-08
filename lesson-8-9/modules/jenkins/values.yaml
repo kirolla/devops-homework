@@ -36,7 +36,7 @@ controller:
                     scm {
                       git {
                         remote {
-                          url('https://github.com/N1nochka/devops-homework.git')
+                          url('https://github.com/kirolla/devops-homework.git')
                           credentialsId('github-token')
                         }
                         branch('*/lesson-8-9')

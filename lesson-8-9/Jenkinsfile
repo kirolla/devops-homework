@@ -43,7 +43,7 @@ spec:
     environment {
         ECR_REPO = "150444860377.dkr.ecr.us-west-2.amazonaws.com/lesson-8-9-ecr"
         IMAGE_TAG = "${BUILD_NUMBER}"
-        GIT_REPO = "https://github.com/N1nochka/devops-homework.git"
+        GIT_REPO = "https://github.com/kirolla/devops-homework.git"
     }
     stages {
         stage('Declarative: Checkout SCM') {
@@ -76,7 +76,7 @@ spec:
                         git config --global user.name "Jenkins"
                         
                         # Клонируем репозиторий (так как мы в контейнере yq)
-                        git clone https://${GITHUB_TOKEN}@github.com/N1nochka/devops-homework.git repo
+                        git clone https://${GITHUB_TOKEN}@github.com/kirolla/devops-homework.git repo
                         cd repo
                         git checkout lesson-8-9
                         

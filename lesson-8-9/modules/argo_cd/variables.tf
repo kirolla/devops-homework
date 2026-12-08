@@ -18,7 +18,7 @@ variable "app_namespace" {
 variable "git_repo_url" {
   description = "Git repository URL with the Helm chart"
   type        = string
-  default     = "https://github.com/N1nochka/devops-homework.git"
+  default     = "https://github.com/kirolla/devops-homework.git"
 }
 
 variable "git_target_revision" {
