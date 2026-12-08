@@ -74,14 +74,12 @@ variable "django_secret_key" {
   description = "Django Secret Key"
   type        = string
   sensitive   = true
-  default     = "django-insecure-change-me-in-production"
 }
 
 variable "db_password" {
   description = "Database password"
   type        = string
   sensitive   = true
-  default     = "mypassword"
 }
 
 variable "ecr_repository_url" {

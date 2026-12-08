@@ -1,9 +1,5 @@
 # --- Модуль S3 Backend ---
-module "s3_backend" {
-  source      = "./modules/s3-backend"
-  bucket_name = "terraform-state-${var.project_name}-${random_id.suffix.hex}"
-  table_name  = "terraform-locks"
-}
+
 
 resource "random_id" "suffix" {
   byte_length = 4
@@ -88,23 +84,3 @@ resource "kubernetes_secret_v1" "django_secret" {
   depends_on = [module.argo_cd]
 }
 
-# --- Секрет для Kaniko ---
-resource "kubernetes_secret_v1" "kaniko_regcred" {
-  metadata {
-    name      = "regcred"
-    namespace = "jenkins"
-  }
-
-  data = {
-    ".dockerconfigjson" = jsonencode({
-      auths = {
-        "171379772789.dkr.ecr.eu-north-1.amazonaws.com" = {
-          auth = "dummy-auth"
-        }
-      }
-    })
-  }
-
-  type       = "kubernetes.io/dockerconfigjson"
-  depends_on = [module.jenkins]
-}

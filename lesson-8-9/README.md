@@ -29,7 +29,6 @@
     ├── charts/
     │   └── django-app/          # Helm-чарт для Django
     ├── modules/
-    │   ├── s3-backend/          # Модуль для S3 та DynamoDB
     │   ├── vpc/                 # Модуль для VPC
     │   ├── ecr/                 # Модуль для ECR
     │   ├── eks/                 # Модуль для EKS (+ EBS CSI драйвер)
@@ -75,7 +74,7 @@
 3. Увійдіть у веб-інтерфейс Argo CD (логін: admin, пароль з кроку 2).
 4. Ви побачите Application **django-app**. 
 5. Argo CD налаштований на автоматичну синхронізацію (Auto Sync). Щойно Jenkins оновить тег у Git, Argo CD підхопить зміни (протягом 3 хвилин) і оновить под Django у кластері. Статус має бути **Synced** та **Healthy**.
-6. Перевірте доступність застосунку:
+6. Перевірте доступність застосунку (health-check повертає "OK"):
        kubectl get svc -n django django-app -o jsonpath='{.status.loadBalancer.ingress[0].hostname}'
    Відкрийте цю адресу в браузері — ви побачите OK (HTTP 200).
 

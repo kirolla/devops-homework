@@ -54,7 +54,7 @@ spec:
                     withCredentials([string(credentialsId: 'github-token', variable: 'GITHUB_TOKEN')]) {
                         sh '''
                         # Устанавливаем yq прямо в контейнер git
-                        apk add --no-cache yq
+                        wget https://github.com/mikefarah/yq/releases/download/v4.44.3/yq_linux_amd64 -O /usr/bin/yq && chmod +x /usr/bin/yq
                         
                         # Настройка Git
                         git config --global user.email "jenkins@example.com"
