@@ -1,18 +1,9 @@
-terraform {
-  required_providers {
-    aws = {
-      source  = "hashicorp/aws"
-      version = "~> 5.0"
-    }
-  }
-}
-
 provider "aws" {
   region = "eu-north-1"
 }
 
 resource "aws_s3_bucket" "tf_state" {
-  bucket        = "lesson-8-9-tfstate-kirolla-2026"
+  bucket = "lesson-8-9-tfstate-kirolla-2026"
   force_destroy = true
 }
 
