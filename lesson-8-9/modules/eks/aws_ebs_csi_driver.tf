@@ -71,6 +71,6 @@ resource "kubernetes_storage_class_v1" "gp2" {
   parameters = {
     type = "gp2"
   }
-  
+
   depends_on = [aws_eks_addon.ebs_csi]
 }

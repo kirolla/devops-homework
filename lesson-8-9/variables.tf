@@ -4,26 +4,32 @@ variable "aws_region" {
   default     = "eu-north-1"
 }
 
+variable "project_name" {
+  description = "Project name prefix"
+  type        = string
+  default     = "lesson-8-9"
+}
+
 variable "cluster_name" {
   description = "EKS cluster name"
   type        = string
-  default     = "devops-homework-cluster"
+  default     = "lesson-8-9"
 }
 
 variable "cluster_version" {
-  description = "Kubernetes version"
+  description = "EKS cluster version"
   type        = string
-  default     = "1.31"
+  default     = "1.30"
 }
 
 variable "vpc_cidr" {
-  description = "VPC CIDR block"
+  description = "CIDR block for VPC"
   type        = string
   default     = "10.0.0.0/16"
 }
 
 variable "azs" {
-  description = "Availability zones"
+  description = "Availability Zones"
   type        = list(string)
   default     = ["eu-north-1a", "eu-north-1b", "eu-north-1c"]
 }
@@ -35,7 +41,7 @@ variable "ecr_repository_name" {
 }
 
 variable "node_instance_type" {
-  description = "EC2 instance type for EKS nodes"
+  description = "EC2 instance type"
   type        = string
   default     = "t3.medium"
 }
@@ -43,7 +49,7 @@ variable "node_instance_type" {
 variable "desired_size" {
   description = "Desired number of nodes"
   type        = number
-  default     = 1
+  default     = 2
 }
 
 variable "min_size" {
@@ -55,13 +61,14 @@ variable "min_size" {
 variable "max_size" {
   description = "Maximum number of nodes"
   type        = number
-  default     = 1
+  default     = 3
 }
 
 variable "github_token" {
-  description = "GitHub Personal Access Token for Jenkins JCasC"
+  description = "GitHub Personal Access Token for Jenkins"
   type        = string
   sensitive   = true
+  default     = "dummy-token"
 }
 
 variable "django_secret_key" {

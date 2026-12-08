@@ -10,8 +10,13 @@ variable "chart_version" {
   default     = "5.13.5"
 }
 
-variable "jenkins_ecr_role_arn" {
-  description = "IAM role ARN for Jenkins agents to access ECR"
+variable "cluster_name" {
+  description = "EKS cluster name"
+  type        = string
+}
+
+variable "ecr_repo_arn" {
+  description = "ARN of the ECR repository"
   type        = string
 }
 
@@ -19,4 +24,10 @@ variable "github_token" {
   description = "GitHub Personal Access Token for Jenkins JCasC"
   type        = string
   sensitive   = true
+}
+
+variable "service_type" {
+  description = "Jenkins controller service type"
+  type        = string
+  default     = "LoadBalancer"
 }

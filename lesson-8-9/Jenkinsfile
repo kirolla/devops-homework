@@ -41,7 +41,7 @@ spec:
         }
     }
     environment {
-        ECR_REPO = "150444860377.dkr.ecr.us-west-2.amazonaws.com/lesson-8-9-ecr"
+        ECR_REPO = "171379772789.dkr.ecr.eu-north-1.amazonaws.com/django-app"
         IMAGE_TAG = "${BUILD_NUMBER}"
         GIT_REPO = "https://github.com/kirolla/devops-homework.git"
     }

@@ -25,7 +25,7 @@ controller:
               - string:
                   scope: GLOBAL
                   id: "github-token"
-                  secret: "${GITHUB_TOKEN}"
+                  secret: "${github_token}"
                   description: "GitHub Token for Pipeline"
       jobs: |
         jobs:
@@ -42,7 +42,7 @@ controller:
                         branch('*/lesson-8-9')
                       }
                     }
-                    scriptPath('Jenkinsfile')
+                    scriptPath('lesson-8-9/Jenkinsfile')
                   }
                 }
               }

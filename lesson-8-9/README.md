@@ -6,11 +6,21 @@
 - **Argo CD** (для GitOps-синхронізації застосунку в кластері).
 - **Helm** (для пакування застосунку).
 
+## Схема CI/CD
+
+    [Розробник] -> Git Push -> [GitHub]
+                                   |
+                                   v
+    [Jenkins] ---> [Kaniko] ---> [Amazon ECR]
+        |                            |
+        | (оновлює image.tag)        | (образ)
+        v                            v
+    [GitHub values.yaml] ---> [Argo CD] ---> [Amazon EKS]
+
 ## Структура проєкту
 
     lesson-8-9/
     ├── main.tf                  # Головний файл Terraform
-    ├── backend.tf               # Налаштування S3 + DynamoDB для стейту
     ├── providers.tf             # Провайдери AWS, Kubernetes, Helm
     ├── variables.tf             # Глобальні змінні
     ├── Jenkinsfile              # Пайплайн для Jenkins
