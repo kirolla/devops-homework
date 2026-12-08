@@ -1,15 +1,33 @@
-resource "helm_release" "argo_cd" {
-  name             = "argocd"
-  repository       = "https://argoproj.github.io/argo-helm"
-  chart            = "argo-cd"
-  namespace        = "argocd"
-  create_namespace = true
+# --- Namespace для Argo CD ---
+resource "kubernetes_namespace" "argocd" {
+  metadata {
+    name = var.namespace
+  }
+}
+
+# --- Namespace для Django-приложения ---
+resource "kubernetes_namespace" "app" {
+  metadata {
+    name = var.app_namespace
+  }
+}
+
+# --- Argo CD Helm release ---
+resource "helm_release" "argocd" {
+  name       = "argocd"
+  namespace  = kubernetes_namespace.argocd.metadata[0].name
+  repository = "https://argoproj.github.io/argo-helm"
+  chart      = "argo-cd"
+  version    = var.chart_version
+  timeout    = 900
 
   set {
     name  = "server.service.type"
-    value = "ClusterIP"
+    value = "LoadBalancer"
   }
 
-  timeout = 600
-  wait    = true
+  set {
+    name  = "configs.params.server\\.insecure"
+    value = "true"
+  }
 }

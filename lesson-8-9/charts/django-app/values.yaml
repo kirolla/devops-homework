@@ -1,17 +1,12 @@
-replicaCount: 2
-
+replicaCount: 1
 image:
-  repository: 171379772789.dkr.ecr.eu-north-1.amazonaws.com/lesson-8-9-dev-django-app
-  tag: latest
-  pullPolicy: Always
-
+  repository: 150444860377.dkr.ecr.us-west-2.amazonaws.com/lesson-8-9-ecr
+  tag: "1"
+  pullPolicy: IfNotPresent
 service:
-  type: ClusterIP
+  type: LoadBalancer
   port: 80
   targetPort: 8000
-
-containerPort: 8000
-
 resources:
   requests:
     cpu: 100m
@@ -19,6 +14,10 @@ resources:
   limits:
     cpu: 500m
     memory: 512Mi
-
-env:
+config:
   DJANGO_DEBUG: "False"
+  DJANGO_ALLOWED_HOSTS: "*"
+  DB_NAME: "mydb"
+  DB_USER: "myuser"
+  DB_HOST: "postgres-service"
+  DB_PORT: "5432"

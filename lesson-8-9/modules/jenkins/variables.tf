@@ -1,31 +1,38 @@
-variable "project_name" {
-  description = "Project name"
+variable "cluster_name" {
+  description = "EKS cluster name"
   type        = string
 }
 
-variable "environment" {
-  description = "Deployment environment"
+variable "aws_region" {
+  description = "AWS region"
   type        = string
 }
 
-variable "subnet_id" {
-  description = "Public subnet ID for Jenkins"
+variable "namespace" {
+  description = "Kubernetes namespace for Jenkins"
+  type        = string
+  default     = "jenkins"
+}
+
+variable "ecr_repo_arn" {
+  description = "ARN of the ECR repository the agent will push to"
   type        = string
 }
 
-variable "vpc_id" {
-  description = "VPC ID"
+variable "github_token" {
+  description = "GitHub Personal Access Token for Jenkins JCasC"
   type        = string
+  sensitive   = true
 }
 
-variable "instance_type" {
-  description = "EC2 instance type for Jenkins"
+variable "service_type" {
+  description = "Jenkins controller service type"
   type        = string
-  default     = "t3.medium"
+  default     = "LoadBalancer"
 }
 
-variable "key_name" {
-  description = "Existing EC2 key pair name; leave empty if not used"
+variable "chart_version" {
+  description = "Jenkins Helm chart version"
   type        = string
-  default     = ""
+  default     = "5.7.15"
 }

@@ -1,55 +1,96 @@
 pipeline {
     agent {
-        label 'kaniko'
+        kubernetes {
+            yaml """
+apiVersion: v1
+kind: Pod
+spec:
+  serviceAccountName: jenkins-agent
+  containers:
+  - name: kaniko
+    image: gcr.io/kaniko-project/executor:v1.23.2-debug
+    command:
+    - sleep
+    args:
+    - "9999999"
+    volumeMounts:
+    - name: jenkins-docker-cfg
+      mountPath: /kaniko/.docker
+  - name: git
+    image: alpine/git:v2.45.2
+    command:
+    - sleep
+    args:
+    - "9999999"
+  - name: yq
+    image: mikefarah/yq:4.44.3
+    command:
+    - sleep
+    args:
+    - "9999999"
+  volumes:
+  - name: jenkins-docker-cfg
+    projected:
+      sources:
+      - secret:
+          name: regcred
+          items:
+            - key: .dockerconfigjson
+              path: config.json
+"""
+        }
     }
-
     environment {
-        REGISTRY = 'host.docker.internal:5001'
-        IMAGE_NAME = 'django-app'
+        ECR_REPO = "150444860377.dkr.ecr.us-west-2.amazonaws.com/lesson-8-9-ecr"
         IMAGE_TAG = "${BUILD_NUMBER}"
+        GIT_REPO = "https://github.com/N1nochka/devops-homework.git"
     }
-
     stages {
-        stage('Checkout') {
+        stage('Declarative: Checkout SCM') {
             steps {
-                checkout scm
+                container('git') {
+                    checkout scm
+                }
             }
         }
-
-        stage('Validate files') {
-            steps {
-                sh '''
-                    test -f lesson-8-9/Dockerfile
-                    test -f lesson-8-9/requirements.txt
-                    test -f lesson-8-9/manage.py
-                    test -f lesson-8-9/charts/django-app/Chart.yaml
-                    echo "Project files found"
-                '''
-            }
-        }
-
-        stage('Build and Push Image') {
+        stage('Build and Push to ECR') {
             steps {
                 container('kaniko') {
                     sh '''
-                        /kaniko/executor \
-                          --context=dir://$WORKSPACE/lesson-8-9 \
-                          --dockerfile=$WORKSPACE/lesson-8-9/Dockerfile \
-                          --destination=$REGISTRY/$IMAGE_NAME:$IMAGE_TAG \
-                          --insecure \
-                          --cache=true
+                    /kaniko/executor \
+                      --context=`pwd` \
+                      --dockerfile=`pwd`/Dockerfile \
+                      --destination=${ECR_REPO}:${IMAGE_TAG} \
+                      --cache=false
                     '''
                 }
             }
         }
-    }
-
-    post {
-        success {
-            echo 'Docker image built and pushed successfully!'
-        }
-        failure {
-            echo 'Pipeline failed!'
+        stage('Update Helm values.yaml') {
+            steps {
+                container('yq') {
+                    withCredentials([string(credentialsId: 'github-token', variable: 'GITHUB_TOKEN')]) {
+                        sh '''
+                        # Настройка Git
+                        git config --global user.email "jenkins@example.com"
+                        git config --global user.name "Jenkins"
+                        
+                        # Клонируем репозиторий (так как мы в контейнере yq)
+                        git clone https://${GITHUB_TOKEN}@github.com/N1nochka/devops-homework.git repo
+                        cd repo
+                        git checkout lesson-8-9
+                        
+                        # Обновляем тег в values.yaml
+                        yq e '.image.tag = strenv(IMAGE_TAG)' -i lesson-8-9/charts/django-app/values.yaml
+                        
+                        # Коммитим и пушим
+                        git add lesson-8-9/charts/django-app/values.yaml
+                        git commit -m "chore: update image tag to ${IMAGE_TAG}"
+                        git push origin lesson-8-9
+                        '''
+                    }
+                }
+            }
         }
     }
 }

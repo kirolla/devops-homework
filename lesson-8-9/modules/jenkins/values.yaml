@@ -1,0 +1,55 @@
+controller:
+  serviceType: ${service_type}
+  installPlugins:
+    - kubernetes
+    - workflow-aggregator
+    - git
+    - credentials-binding
+    - pipeline-stage-view
+    - configuration-as-code
+  resources:
+    requests:
+      cpu: "200m"
+      memory: "512Mi"
+    limits:
+      cpu: "1000m"
+      memory: "2Gi"
+  
+  JCasC:
+    configScripts:
+      credentials: |
+        credentials:
+          system:
+            domainCredentials:
+            - credentials:
+              - string:
+                  scope: GLOBAL
+                  id: "github-token"
+                  secret: "dummy-token"
+                  description: "GitHub Token for Pipeline"
+      jobs: |
+        jobs:
+          - script: |
+              pipelineJob('django-app-pipeline') {
+                definition {
+                  cpsScm {
+                    scm {
+                      git {
+                        remote {
+                          url('https://github.com/N1nochka/devops-homework.git')
+                          credentialsId('github-token')
+                        }
+                        branch('*/lesson-8-9')
+                      }
+                    }
+                    scriptPath('Jenkinsfile')
+                  }
+                }
+              }
+
+agent:
+  enabled: true
+
+serviceAccountAgent:
+  create: false
+  name: jenkins-agent

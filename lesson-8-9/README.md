@@ -1,88 +1,68 @@
-# Домашнее задание: CI/CD с Jenkins, Kaniko, ECR, Helm и Argo CD
+# CI/CD Pipeline for Django Application (Terraform + Jenkins + Argo CD)
 
-## Описание проекта
+Цей проєкт реалізує повний цикл CI/CD для Django-додатку з використанням:
+- **Terraform** (для створення інфраструктури: VPC, EKS, ECR, S3 Backend).
+- **Jenkins** (для збору Docker-образу через Kaniko та оновлення Helm-чарту).
+- **Argo CD** (для GitOps-синхронізації застосунку в кластері).
+- **Helm** (для пакування застосунку).
 
-Проект демонстрирует создание CI/CD и GitOps-процесса для Django-приложения с использованием AWS, Terraform, Jenkins, Docker, Kaniko, Amazon ECR, Kubernetes, Helm и Argo CD.
+## Структура проєкту
 
-## Используемые технологии
+    lesson-8-9/
+    ├── main.tf                  # Головний файл Terraform
+    ├── backend.tf               # Налаштування S3 + DynamoDB для стейту
+    ├── providers.tf             # Провайдери AWS, Kubernetes, Helm
+    ├── variables.tf             # Глобальні змінні
+    ├── Jenkinsfile              # Пайплайн для Jenkins
+    ├── charts/
+    │   └── django-app/          # Helm-чарт для Django
+    ├── modules/
+    │   ├── s3-backend/          # Модуль для S3 та DynamoDB
+    │   ├── vpc/                 # Модуль для VPC
+    │   ├── ecr/                 # Модуль для ECR
+    │   ├── eks/                 # Модуль для EKS (+ EBS CSI драйвер та StorageClass)
+    │   ├── jenkins/             # Модуль для Jenkins (+ JCasC та IRSA)
+    │   └── argo_cd/             # Модуль для Argo CD (App-of-Apps)
 
-- Python 3.12
-- Django и Gunicorn
-- Docker
-- Terraform
-- Jenkins
-- Kaniko
-- Amazon ECR
-- Kubernetes (Amazon EKS)
-- Helm
-- Argo CD
-- AWS (eu-north-1)
+## Як застосувати Terraform (Розгортання)
 
-## Структура проекта
+1. Переконайтеся, що у вас налаштовані AWS-кредити (через aws configure або змінні оточення).
+2. Ініціалізуйте Terraform:
+       terraform init
+3. Перевірте план створення ресурсів:
+       terraform plan
+4. Застосуйте конфігурацію (це створить VPC, EKS, ECR, S3, Jenkins та Argo CD):
+       terraform apply -auto-approve
+   *Примітка: Створення EKS-кластеру займає близько 15-20 хвилин.*
 
-- argocd/ — манифест приложения Argo CD.
-- bootstrap/ — подготовка Terraform backend.
-- charts/django-app/ — Helm chart.
-- config/ — настройки Django.
-- modules/vpc/ — виртуальная сеть AWS.
-- modules/ecr/ — Amazon ECR.
-- modules/eks/ — Amazon EKS.
-- modules/jenkins/ — Jenkins.
-- modules/argo_cd/ — Argo CD.
-- modules/s3-backend/ — Terraform backend.
-- Dockerfile — сборка Docker-образа.
-- Jenkinsfile — CI pipeline.
-- main.tf — основная конфигурация Terraform.
+## Як перевірити Jenkins Job
 
-## Локальный запуск Django
+Завдяки налаштуванню **JCasC (Configuration as Code)**, джоба та токен створюються автоматично. Вам не потрібно налаштовувати їх вручну.
 
-Создание виртуального окружения:
+1. Отримайте URL Jenkins:
+       kubectl get svc -n jenkins jenkins -o jsonpath='{.status.loadBalancer.ingress[0].hostname}'
+2. Отримайте початковий пароль адміністратора:
+       kubectl get secret -n jenkins jenkins -o jsonpath='{.data.jenkins-admin-password}' | base64 -d
+3. Увійдіть у Jenkins (логін: admin, пароль з кроку 2).
+4. Ви побачите створену джобу **django-app-pipeline**. Вона автоматично зчитує Jenkinsfile з Git.
+5. Натисніть **"Build Now"**. Пайплайн збере Docker-образ через Kaniko, запушить його в Amazon ECR та оновить тег у values.yaml у вашому Git-репозиторії.
 
-    python3 -m venv venv
-    source venv/bin/activate
+## Як побачити результат в Argo CD
 
-Установка зависимостей:
+1. Отримайте URL Argo CD:
+       kubectl get svc -n argocd argocd-server -o jsonpath='{.status.loadBalancer.ingress[0].hostname}'
+2. Отримайте пароль адміністратора Argo CD:
+       kubectl -n argocd get secret argocd-initial-admin-secret -o jsonpath='{.data.password}' | base64 -d
+3. Увійдіть у веб-інтерфейс Argo CD (логін: admin, пароль з кроку 2).
+4. Ви побачите Application **django-app**. 
+5. Argo CD налаштований на автоматичну синхронізацію (Auto Sync). Щойно Jenkins оновить тег у Git, Argo CD підхопить зміни (протягом 3 хвилин) і оновить под Django у кластері. Статус має бути **Synced** та **Healthy**.
+6. Перевірте доступність застосунку:
+       kubectl get svc -n django django-app -o jsonpath='{.status.loadBalancer.ingress[0].hostname}'
+   Відкрийте цю адресу в браузері — ви побачите OK (HTTP 200).
 
-    pip install -r requirements.txt
+## Видалення інфраструктури (ВАЖЛИВО!)
 
-Проверка Django:
+Щоб уникнути непередбачуваних витрат, обов'язково видаліть усі створені ресурси після перевірки:
+    terraform destroy -auto-approve
 
-    python manage.py check
-
-Запуск приложения:
-
-    python manage.py runserver
-
-## Сборка Docker-образа
-
-    docker build -t django-app:local .
-
-Запуск контейнера:
-
-    docker run --rm -d --name django-app-test -p 8000:8000 django-app:local
-
-Остановка контейнера:
-
-    docker stop django-app-test
-
-## Проверка Helm chart
-
-    helm lint charts/django-app
-
-Локальный рендеринг Kubernetes-манифестов:
-
-    helm template django charts/django-app
-
-## Проверка Terraform
-
-Форматирование:
-
-    terraform fmt -recursive
-
-Инициализация:
-
-    terraform init
-
-Проверка конфигурации:
-
-    terraform validate
+*Увага: Ця команда видалить EKS, ECR, VPC, а також S3-бакет та DynamoDB, які використовувалися для Terraform стейту.*

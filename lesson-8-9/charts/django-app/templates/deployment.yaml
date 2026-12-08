@@ -1,29 +1,43 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: {{ .Release.Name }}-django
+  name: {{ include "django-app.fullname" . }}
   labels:
-    app: django
+    {{- include "django-app.labels" . | nindent 4 }}
 spec:
   replicas: {{ .Values.replicaCount }}
   selector:
     matchLabels:
-      app: django
+      {{- include "django-app.selectorLabels" . | nindent 6 }}
   template:
     metadata:
       labels:
-        app: django
+        {{- include "django-app.selectorLabels" . | nindent 8 }}
     spec:
       containers:
-        - name: django
+        - name: web
           image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
           imagePullPolicy: {{ .Values.image.pullPolicy }}
           ports:
             - name: http
-              containerPort: {{ .Values.containerPort }}
+              containerPort: {{ .Values.service.targetPort }}
               protocol: TCP
-          env:
-            - name: DJANGO_DEBUG
-              value: {{ .Values.env.DJANGO_DEBUG | quote }}
+          envFrom:
+            - configMapRef:
+                name: {{ include "django-app.fullname" . }}
+            - secretRef:
+                name: "django-app"
           resources:
             {{- toYaml .Values.resources | nindent 12 }}
+          readinessProbe:
+            httpGet:
+              path: /
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /
+              port: http
+            initialDelaySeconds: 30
+            periodSeconds: 10

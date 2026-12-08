@@ -1,20 +1,40 @@
-variable "project_name" {
-  description = "Project name"
-  type        = string
-}
-
-variable "environment" {
-  description = "Deployment environment"
-  type        = string
-}
-
 variable "cluster_name" {
   description = "EKS cluster name"
   type        = string
 }
 
-variable "kubernetes_version" {
-  description = "Kubernetes version"
+variable "namespace" {
+  description = "Kubernetes namespace for Argo CD"
   type        = string
-  default     = "1.31"
+  default     = "argocd"
+}
+
+variable "app_namespace" {
+  description = "Namespace where Django app will be deployed"
+  type        = string
+  default     = "django"
+}
+
+variable "git_repo_url" {
+  description = "Git repository URL with the Helm chart"
+  type        = string
+  default     = "https://github.com/N1nochka/devops-homework.git"
+}
+
+variable "git_target_revision" {
+  description = "Git branch Argo CD tracks"
+  type        = string
+  default     = "lesson-8-9"
+}
+
+variable "git_chart_path" {
+  description = "Path to the Helm chart inside the repo"
+  type        = string
+  default     = "lesson-8-9/charts/django-app"
+}
+
+variable "chart_version" {
+  description = "Argo CD Helm chart version"
+  type        = string
+  default     = "7.7.16"
 }

@@ -1,15 +1,10 @@
-variable "project_name" {
-  description = "Project name"
+variable "ecr_name" {
+  description = "Name of the ECR repository"
   type        = string
 }
 
-variable "environment" {
-  description = "Deployment environment"
-  type        = string
-}
-
-variable "repository_name" {
-  description = "ECR repository name"
-  type        = string
-  default     = "django-app"
+variable "scan_on_push" {
+  description = "Enable image scanning on push"
+  type        = bool
+  default     = true
 }

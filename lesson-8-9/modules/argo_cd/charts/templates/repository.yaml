@@ -1,0 +1,13 @@
+{{- range .Values.repositories }}
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: {{ printf "repo-%s" .name | quote }}
+  namespace: {{ $.Release.Namespace | quote }}
+  labels:
+    argocd.argoproj.io/secret-type: repository
+stringData:
+  type: {{ .type | default "git" | quote }}
+  url: {{ .url | quote }}
+{{- end }}
