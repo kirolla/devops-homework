@@ -59,18 +59,3 @@ resource "aws_eks_addon" "ebs_csi" {
 }
 
 # --- Создание StorageClass по умолчанию (gp2) ---
-resource "kubernetes_storage_class_v1" "gp2" {
-  metadata {
-    name = "gp2"
-    annotations = {
-      "storageclass.kubernetes.io/is-default-class" = "true"
-    }
-  }
-  storage_provisioner = "ebs.csi.aws.com"
-  volume_binding_mode = "WaitForFirstConsumer"
-  parameters = {
-    type = "gp2"
-  }
-
-  depends_on = [aws_eks_addon.ebs_csi]
-}

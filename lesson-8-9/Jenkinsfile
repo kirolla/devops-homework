@@ -13,30 +13,12 @@ spec:
     - sleep
     args:
     - "9999999"
-    volumeMounts:
-    - name: jenkins-docker-cfg
-      mountPath: /kaniko/.docker
   - name: git
     image: alpine/git:v2.45.2
     command:
     - sleep
     args:
     - "9999999"
-  - name: yq
-    image: mikefarah/yq:4.44.3
-    command:
-    - sleep
-    args:
-    - "9999999"
-  volumes:
-  - name: jenkins-docker-cfg
-    projected:
-      sources:
-      - secret:
-          name: regcred
-          items:
-            - key: .dockerconfigjson
-              path: config.json
 """
         }
     }
@@ -68,23 +50,26 @@ spec:
         }
         stage('Update Helm values.yaml') {
             steps {
-                container('yq') {
+                container('git') {
                     withCredentials([string(credentialsId: 'github-token', variable: 'GITHUB_TOKEN')]) {
                         sh '''
+                        # Устанавливаем yq прямо в контейнер git
+                        apk add --no-cache yq
+                        
                         # Настройка Git
                         git config --global user.email "jenkins@example.com"
                         git config --global user.name "Jenkins"
                         
-                        # Клонируем репозиторий (так как мы в контейнере yq)
+                        # Клонируем репозиторий
                         git clone https://${GITHUB_TOKEN}@github.com/kirolla/devops-homework.git repo
                         cd repo
                         git checkout lesson-8-9
                         
                         # Обновляем тег в values.yaml
-                        yq e '.image.tag = strenv(IMAGE_TAG)' -i charts/django-app/values.yaml
+                        yq e '.image.tag = strenv(IMAGE_TAG)' -i lesson-8-9/charts/django-app/values.yaml
                         
                         # Коммитим и пушим
-                        git add charts/django-app/values.yaml
+                        git add lesson-8-9/charts/django-app/values.yaml
                         git commit -m "chore: update image tag to ${IMAGE_TAG}"
                         git push origin lesson-8-9
                         '''

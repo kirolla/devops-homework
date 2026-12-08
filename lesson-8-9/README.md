@@ -20,6 +20,8 @@
 ## Структура проєкту
 
     lesson-8-9/
+    ├── bootstrap/               # Окремий Terraform для створення S3 та DynamoDB
+    ├── backend.tf               # Налаштування S3 + DynamoDB для стейту
     ├── main.tf                  # Головний файл Terraform
     ├── providers.tf             # Провайдери AWS, Kubernetes, Helm
     ├── variables.tf             # Глобальні змінні
@@ -30,18 +32,25 @@
     │   ├── s3-backend/          # Модуль для S3 та DynamoDB
     │   ├── vpc/                 # Модуль для VPC
     │   ├── ecr/                 # Модуль для ECR
-    │   ├── eks/                 # Модуль для EKS (+ EBS CSI драйвер та StorageClass)
+    │   ├── eks/                 # Модуль для EKS (+ EBS CSI драйвер)
     │   ├── jenkins/             # Модуль для Jenkins (+ JCasC та IRSA)
     │   └── argo_cd/             # Модуль для Argo CD (App-of-Apps)
 
 ## Як застосувати Terraform (Розгортання)
 
 1. Переконайтеся, що у вас налаштовані AWS-кредити (через aws configure або змінні оточення).
-2. Ініціалізуйте Terraform:
+2. **Крок 1: Створення S3 Backend (bootstrap)**
+   Перейдіть у папку bootstrap і застосуйте конфігурацію (це створить S3-бакет та DynamoDB для збереження стейту):
+       cd bootstrap
        terraform init
-3. Перевірте план створення ресурсів:
+       terraform apply -auto-approve
+       cd ..
+3. **Крок 2: Ініціалізація основного проєкту**
+   Поверніться в корінь проєкту і виконайте:
+       terraform init
+4. Перевірте план створення ресурсів:
        terraform plan
-4. Застосуйте конфігурацію (це створить VPC, EKS, ECR, S3, Jenkins та Argo CD):
+5. Застосуйте конфігурацію (це створить VPC, EKS, ECR, Jenkins та Argo CD):
        terraform apply -auto-approve
    *Примітка: Створення EKS-кластеру займає близько 15-20 хвилин.*
 
@@ -75,4 +84,4 @@
 Щоб уникнути непередбачуваних витрат, обов'язково видаліть усі створені ресурси після перевірки:
     terraform destroy -auto-approve
 
-*Увага: Ця команда видалить EKS, ECR, VPC, а також S3-бакет та DynamoDB, які використовувалися для Terraform стейту.*
+*Увага: Ця команда видалить EKS, ECR, VPC. Для видалення S3-бакету та DynamoDB (якщо потрібно) перейдіть у папку bootstrap і виконайте terraform destroy.*

@@ -68,7 +68,6 @@ variable "github_token" {
   description = "GitHub Personal Access Token for Jenkins"
   type        = string
   sensitive   = true
-  default     = "dummy-token"
 }
 
 variable "django_secret_key" {
@@ -83,4 +82,10 @@ variable "db_password" {
   type        = string
   sensitive   = true
   default     = "mypassword"
+}
+
+variable "ecr_repository_url" {
+  description = "ECR repository URL for Django app"
+  type        = string
+  default     = "171379772789.dkr.ecr.eu-north-1.amazonaws.com/django-app"
 }
