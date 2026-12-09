@@ -161,7 +161,8 @@ parameter_group_family = "mysql8.0"
 db_port                = 3306
 ~~~
 
-⚠️ `work_mem` — параметр PostgreSQL. Для MySQL його треба прибрати або замінити (наприклад, на `max_allowed_packet`). Модуль наразі завжди передає `work_mem` — це обмеження, яке варто врахувати при використанні MySQL.
+Модуль автоматично враховує різницю параметрів: для MySQL передається лише
+`max_connections` (без PostgreSQL-специфічних `log_statement` і `work_mem`).
 
 ### Змінити клас інстансу
 
@@ -186,11 +187,23 @@ engine_version         = "15.4"
 parameter_group_family = "aurora-postgresql15"
 ~~~
 
+## Parameter Groups за engine
+
+Модуль створює різні набори параметрів залежно від engine:
+
+| Режим | Cluster PG | Instance PG | Параметри |
+|---|---|---|---|
+| RDS PostgreSQL | — | `aws_db_parameter_group.this` | `max_connections`, `log_statement`, `work_mem` |
+| RDS MySQL | — | `aws_db_parameter_group.this` | тільки `max_connections` |
+| Aurora PostgreSQL | `aws_rds_cluster_parameter_group.this` | `aws_db_parameter_group.aurora_instance` | cluster: `log_statement`; instance: `max_connections`, `work_mem` |
+| Aurora MySQL | `aws_rds_cluster_parameter_group.this` | `aws_db_parameter_group.aurora_instance` | cluster: (порожній); instance: `max_connections` |
+
+Це дозволяє коректно використовувати модуль з усіма чотирма комбінаціями engine без помилок «непідтримуваний параметр».
+
 ## Обмеження
 
 - **Reader instances для Aurora** не створюються — тільки writer. Щоб додати reader, достатньо додати ще один `aws_rds_cluster_instance` з `count = N` і `promotion_tier`.
-- **`work_mem`** завжди передається в parameter group — для MySQL це призведе до помилки. Для MySQL-варіанту модуль треба адаптувати (прибрати `work_mem` або зробити його умовним).
-- **Enhanced monitoring** (`monitoring_role_arn`) не налаштовується — щоб не створювати IAM-роль. `performance_insights_enabled = true` працює без додаткової ролі.
+- **Enhanced Monitoring** вимкнено (`monitoring_interval = 0`), щоб не створювати IAM-роль. Performance Insights працює незалежно і не потребує додаткової ролі.
 - **Aurora Serverless v2** не підтримується — модуль створює provisioned-інстанси.
 
 ## Видалення
@@ -210,3 +223,28 @@ deletion_protection = true
 ~~~
 
 ⚠️ Не забувайте: після `terraform destroy` основного стеку **спочатку** видаліть ресурси основного стеку, **потім** — S3-бакет і DynamoDB-таблицю, які зберігають стейт. Інакше втратите можливість керувати інфраструктурою.
+
+## Перевірка сумісності engine
+
+Модуль містить `validation` на `engine` і `parameter_group_family`, які перевіряють
+відповідність `use_aurora`. Некоректні комбінації відхиляються ще на етапі `terraform validate`:
+
+~~~hcl
+# ❌ Буде помилка validation
+use_aurora = true
+engine     = "postgres"
+
+# ✅ Коректно
+use_aurora = true
+engine     = "aurora-postgresql"
+parameter_group_family = "aurora-postgresql15"
+~~~
+
+Перевірені сценарії:
+
+| `use_aurora` | `engine` | `parameter_group_family` |
+|---|---|---|
+| `false` | `postgres` | `postgres15` |
+| `false` | `mysql` | `mysql8.0` |
+| `true` | `aurora-postgresql` | `aurora-postgresql15` |
+| `true` | `aurora-mysql` | `aurora-mysql8.0` |

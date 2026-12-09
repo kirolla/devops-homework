@@ -56,6 +56,9 @@ resource "aws_rds_cluster_instance" "writer" {
   engine_version = aws_rds_cluster.this[0].engine_version
   instance_class = var.instance_class
 
+  # Instance-level parameter group (work_mem, max_connections)
+  db_parameter_group_name = aws_db_parameter_group.aurora_instance[0].name
+
   # Monitoring
   performance_insights_enabled = true
 

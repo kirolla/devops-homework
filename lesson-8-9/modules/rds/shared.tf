@@ -45,7 +45,20 @@ resource "aws_security_group" "this" {
 }
 
 ###############################################################################
+# Локальні прапори для умовної логіки
+###############################################################################
+
+locals {
+  is_plain_postgres  = !var.use_aurora && var.engine == "postgres"
+  is_plain_mysql     = !var.use_aurora && var.engine == "mysql"
+  is_aurora_postgres = var.use_aurora && var.engine == "aurora-postgresql"
+  is_aurora_mysql    = var.use_aurora && var.engine == "aurora-mysql"
+}
+
+###############################################################################
 # Parameter Group для звичайної RDS (use_aurora = false)
+# max_connections — для обох engine.
+# log_statement + work_mem — тільки PostgreSQL.
 ###############################################################################
 
 resource "aws_db_parameter_group" "this" {
@@ -53,21 +66,25 @@ resource "aws_db_parameter_group" "this" {
 
   name        = "${var.name}-pg"
   family      = var.parameter_group_family
-  description = "Parameter group for ${var.name} (RDS)"
+  description = "Parameter group for ${var.name} (RDS ${var.engine})"
 
-  parameter {
-    name  = "max_connections"
-    value = var.max_connections
+  dynamic "parameter" {
+    for_each = { max_connections = var.max_connections }
+    content {
+      name  = parameter.key
+      value = parameter.value
+    }
   }
 
-  parameter {
-    name  = "log_statement"
-    value = var.log_statement
-  }
-
-  parameter {
-    name  = "work_mem"
-    value = var.work_mem
+  dynamic "parameter" {
+    for_each = local.is_plain_postgres ? {
+      log_statement = var.log_statement
+      work_mem      = var.work_mem
+    } : {}
+    content {
+      name  = parameter.key
+      value = parameter.value
+    }
   }
 
   tags = merge(var.tags, {
@@ -77,7 +94,10 @@ resource "aws_db_parameter_group" "this" {
 }
 
 ###############################################################################
-# Cluster Parameter Group для Aurora (use_aurora = true)
+# Aurora Cluster Parameter Group (use_aurora = true)
+# Лише параметри рівня кластера.
+# Aurora PostgreSQL: log_statement — cluster-level.
+# Aurora MySQL: поки без додаткових cluster-параметрів.
 ###############################################################################
 
 resource "aws_rds_cluster_parameter_group" "this" {
@@ -85,25 +105,54 @@ resource "aws_rds_cluster_parameter_group" "this" {
 
   name        = "${var.name}-cluster-pg"
   family      = var.parameter_group_family
-  description = "Cluster parameter group for ${var.name} (Aurora)"
+  description = "Cluster parameter group for ${var.name} (${var.engine})"
 
-  parameter {
-    name  = "max_connections"
-    value = var.max_connections
-  }
-
-  parameter {
-    name  = "log_statement"
-    value = var.log_statement
-  }
-
-  parameter {
-    name  = "work_mem"
-    value = var.work_mem
+  dynamic "parameter" {
+    for_each = local.is_aurora_postgres ? { log_statement = var.log_statement } : {}
+    content {
+      name  = parameter.key
+      value = parameter.value
+    }
   }
 
   tags = merge(var.tags, {
     Name        = "${var.name}-cluster-pg"
+    Environment = var.environment
+  })
+}
+
+###############################################################################
+# Aurora Instance Parameter Group (use_aurora = true)
+# Для writer instance.
+# max_connections — для обох Aurora engine.
+# work_mem — тільки Aurora PostgreSQL.
+###############################################################################
+
+resource "aws_db_parameter_group" "aurora_instance" {
+  count = var.use_aurora ? 1 : 0
+
+  name        = "${var.name}-instance-pg"
+  family      = replace(var.parameter_group_family, "aurora-", "")
+  description = "Instance parameter group for ${var.name} (${var.engine})"
+
+  dynamic "parameter" {
+    for_each = { max_connections = var.max_connections }
+    content {
+      name  = parameter.key
+      value = parameter.value
+    }
+  }
+
+  dynamic "parameter" {
+    for_each = local.is_aurora_postgres ? { work_mem = var.work_mem } : {}
+    content {
+      name  = parameter.key
+      value = parameter.value
+    }
+  }
+
+  tags = merge(var.tags, {
+    Name        = "${var.name}-instance-pg"
     Environment = var.environment
   })
 }

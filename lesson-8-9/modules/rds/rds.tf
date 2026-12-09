@@ -44,9 +44,10 @@ resource "aws_db_instance" "this" {
   deletion_protection = var.deletion_protection
 
   # Monitoring
+  # Enhanced Monitoring вимкнено (monitoring_interval = 0), щоб не створювати IAM Role.
+  # Performance Insights працює незалежно і не потребує додаткової ролі.
   performance_insights_enabled = true
-  monitoring_interval          = 60
-  monitoring_role_arn          = null # без enhanced monitoring role, щоб не ускладнювати
+  monitoring_interval          = 0
 
   tags = merge(var.tags, {
     Name        = var.name
