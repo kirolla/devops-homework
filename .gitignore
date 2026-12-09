@@ -14,3 +14,4 @@ terraform-state-backup.json
 *.tfplan
 *.tfstate.*
 !lesson-8-9/.terraform.lock.hcl
+lesson-7/

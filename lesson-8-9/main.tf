@@ -106,3 +106,42 @@ resource "kubernetes_secret_v1" "argocd_repo_secret" {
 
   depends_on = [module.argo_cd]
 }
+
+# --- Модуль RDS / Aurora ---
+module "rds" {
+  source = "./modules/rds"
+
+  name        = "${var.cluster_name}-db"
+  environment = "dev"
+  use_aurora  = var.use_aurora
+
+  # Engine
+  engine                 = var.use_aurora ? "aurora-postgresql" : "postgres"
+  engine_version         = var.use_aurora ? "15.4" : "15.4"
+  parameter_group_family = var.use_aurora ? "aurora-postgresql15" : "postgres15"
+  instance_class         = "db.t3.micro"
+  allocated_storage      = 20
+  multi_az               = false
+  db_name                = "appdb"
+
+  # Credentials
+  username = var.db_username
+  password = var.db_password
+
+  # Network
+  vpc_id              = module.vpc.vpc_id
+  subnet_ids          = module.vpc.private_subnets
+  db_port             = 5432
+  allowed_cidr_blocks = [var.vpc_cidr]
+
+  # Parameter group
+  max_connections = "100"
+  log_statement   = "all"
+  work_mem        = "4MB"
+
+  # Lifecycle (навчальне середовище)
+  skip_final_snapshot = true
+  deletion_protection = false
+
+  depends_on = [module.vpc]
+}

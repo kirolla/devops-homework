@@ -1,0 +1,166 @@
+###############################################################################
+# Загальні змінні
+###############################################################################
+
+variable "name" {
+  description = "Базове імʼя для всіх ресурсів модуля (identifier, subnet group, SG, parameter group)"
+  type        = string
+
+  validation {
+    condition     = can(regex("^[a-z][a-z0-9-]{0,62}$", var.name))
+    error_message = "name має починатися з літери, містити лише малі латинські літери, цифри та дефіс, до 63 символів."
+  }
+}
+
+variable "environment" {
+  description = "Назва середовища (dev, staging, prod) — додається до тегів"
+  type        = string
+  default     = "dev"
+}
+
+variable "tags" {
+  description = "Додаткові теги для всіх ресурсів"
+  type        = map(string)
+  default     = {}
+}
+
+###############################################################################
+# Вибір типу БД
+###############################################################################
+
+variable "use_aurora" {
+  description = "true — створити Aurora Cluster; false — звичайну RDS instance"
+  type        = bool
+  default     = false
+}
+
+###############################################################################
+# Параметри engine
+###############################################################################
+
+variable "engine" {
+  description = "Тип БД. Для RDS: postgres, mysql. Для Aurora: aurora-postgresql, aurora-mysql"
+  type        = string
+  default     = "postgres"
+
+  validation {
+    condition     = contains(["postgres", "mysql", "aurora-postgresql", "aurora-mysql"], var.engine)
+    error_message = "engine має бути одним із: postgres, mysql, aurora-postgresql, aurora-mysql."
+  }
+}
+
+variable "engine_version" {
+  description = "Версія engine (наприклад, 15.4 для postgres, 8.0.35 для mysql)"
+  type        = string
+  default     = "15.4"
+}
+
+variable "parameter_group_family" {
+  description = "Родина parameter group. Для RDS: postgres15, mysql8.0. Для Aurora: aurora-postgresql15, aurora-mysql8.0"
+  type        = string
+  default     = "postgres15"
+}
+
+variable "instance_class" {
+  description = "Клас інстансу (наприклад, db.t3.micro, db.r6g.large)"
+  type        = string
+  default     = "db.t3.micro"
+}
+
+variable "allocated_storage" {
+  description = "Розмір диску в GB (тільки для звичайної RDS, для Aurora ігнорується)"
+  type        = number
+  default     = 20
+}
+
+variable "multi_az" {
+  description = "Чи увімкнути Multi-AZ (тільки для звичайної RDS)"
+  type        = bool
+  default     = false
+}
+
+variable "db_name" {
+  description = "Імʼя початкової бази даних"
+  type        = string
+  default     = "appdb"
+}
+
+###############################################################################
+# Креденшели
+###############################################################################
+
+variable "username" {
+  description = "Майстер-користувач БД"
+  type        = string
+  sensitive   = true
+}
+
+variable "password" {
+  description = "Пароль майстер-користувача БД"
+  type        = string
+  sensitive   = true
+}
+
+###############################################################################
+# Мережа
+###############################################################################
+
+variable "vpc_id" {
+  description = "ID VPC, у якому створюється БД"
+  type        = string
+}
+
+variable "subnet_ids" {
+  description = "Список ID підмереж для DB Subnet Group (зазвичай приватні)"
+  type        = list(string)
+}
+
+variable "db_port" {
+  description = "Порт БД (5432 для postgres, 3306 для mysql)"
+  type        = number
+  default     = 5432
+}
+
+variable "allowed_cidr_blocks" {
+  description = "CIDR-блоки, яким дозволено підключатися до БД"
+  type        = list(string)
+  default     = ["10.0.0.0/16"]
+}
+
+###############################################################################
+# Параметри Parameter Group
+###############################################################################
+
+variable "max_connections" {
+  description = "Значення параметра max_connections"
+  type        = string
+  default     = "100"
+}
+
+variable "log_statement" {
+  description = "Значення параметра log_statement (none, ddl, mod, all)"
+  type        = string
+  default     = "all"
+}
+
+variable "work_mem" {
+  description = "Значення параметра work_mem (тільки для PostgreSQL)"
+  type        = string
+  default     = "4MB"
+}
+
+###############################################################################
+# Інше
+###############################################################################
+
+variable "skip_final_snapshot" {
+  description = "Пропускати фінальний снепшот при видаленні (true для навчальних середовищ)"
+  type        = bool
+  default     = true
+}
+
+variable "deletion_protection" {
+  description = "Увімкнути захист від видалення (для prod рекомендується true)"
+  type        = bool
+  default     = false
+}

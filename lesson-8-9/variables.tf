@@ -87,3 +87,15 @@ variable "ecr_repository_url" {
   type        = string
   default     = "171379772789.dkr.ecr.eu-north-1.amazonaws.com/django-app"
 }
+
+variable "db_username" {
+  description = "Master username for RDS database"
+  type        = string
+  default     = "dbadmin"
+}
+
+variable "use_aurora" {
+  description = "Use Aurora cluster instead of plain RDS instance"
+  type        = bool
+  default     = false
+}
