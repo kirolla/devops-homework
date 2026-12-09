@@ -1,0 +1,212 @@
+# Terraform module: RDS / Aurora
+
+Універсальний модуль для створення бази даних у AWS. Через прапор `use_aurora`
+створює або **Aurora Cluster** (+ writer instance), або **звичайну RDS instance**.
+В обох режимах автоматично створюються:
+
+- DB Subnet Group
+- Security Group (доступ лише з дозволених CIDR)
+- Parameter Group (окремий ресурс для RDS і для Aurora)
+
+## Швидкий старт
+
+~~~hcl
+module "rds" {
+  source = "./modules/rds"
+
+  name        = "dev-db"
+  environment = "dev"
+  use_aurora  = false
+
+  engine                 = "postgres"
+  engine_version         = "15.4"
+  parameter_group_family = "postgres15"
+  instance_class         = "db.t3.micro"
+  allocated_storage      = 20
+  multi_az               = false
+  db_name                = "appdb"
+
+  username = var.db_username
+  password = var.db_password
+
+  vpc_id              = module.vpc.vpc_id
+  subnet_ids          = module.vpc.private_subnets
+  db_port             = 5432
+  allowed_cidr_blocks = [var.vpc_cidr]
+
+  max_connections = "100"
+  log_statement   = "all"
+  work_mem        = "4MB"
+
+  skip_final_snapshot = true
+  deletion_protection = false
+}
+~~~
+
+## Перемикання між Aurora і звичайною RDS
+
+Єдиний прапор — `use_aurora`:
+
+| `use_aurora` | Що створюється | Обовʼязкові змінні |
+|---|---|---|
+| `false` (default) | `aws_db_instance` + `aws_db_parameter_group` | `engine = "postgres"` або `"mysql"`, `parameter_group_family = "postgres15"` |
+| `true` | `aws_rds_cluster` + `aws_rds_cluster_instance` (writer) + `aws_rds_cluster_parameter_group` | `engine = "aurora-postgresql"` або `"aurora-mysql"`, `parameter_group_family = "aurora-postgresql15"` |
+
+Приклад Aurora:
+
+~~~hcl
+module "rds" {
+  source = "./modules/rds"
+
+  name        = "prod-db"
+  use_aurora  = true
+
+  engine                 = "aurora-postgresql"
+  engine_version         = "15.4"
+  parameter_group_family = "aurora-postgresql15"
+  instance_class         = "db.r6g.large"
+
+  # ... решта змінних як у прикладі вище
+}
+~~~
+
+⚠️ **Не можна** змішувати: `use_aurora = true` з `engine = "postgres"` або `parameter_group_family = "postgres15"`.
+Для Aurora `family` **обовʼязково** має префікс `aurora-`.
+
+## Змінні
+
+### Загальні
+
+| Імʼя | Тип | Default | Опис |
+|---|---|---|---|
+| `name` | `string` | — (обовʼязкова) | Базове імʼя для всіх ресурсів (identifier, subnet group, SG, parameter group) |
+| `environment` | `string` | `"dev"` | Середовище (додається до тегів) |
+| `tags` | `map(string)` | `{}` | Додаткові теги для всіх ресурсів |
+
+### Вибір типу БД
+
+| Імʼя | Тип | Default | Опис |
+|---|---|---|---|
+| `use_aurora` | `bool` | `false` | `true` — Aurora Cluster, `false` — звичайна RDS instance |
+
+### Engine
+
+| Імʼя | Тип | Default | Опис |
+|---|---|---|---|
+| `engine` | `string` | `"postgres"` | `postgres`, `mysql` (RDS) або `aurora-postgresql`, `aurora-mysql` (Aurora) |
+| `engine_version` | `string` | `"15.4"` | Версія engine |
+| `parameter_group_family` | `string` | `"postgres15"` | Родина parameter group. Для Aurora — з префіксом `aurora-` |
+| `instance_class` | `string` | `"db.t3.micro"` | Клас інстансу |
+| `allocated_storage` | `number` | `20` | Розмір диску в GB (тільки для звичайної RDS) |
+| `multi_az` | `bool` | `false` | Multi-AZ (тільки для звичайної RDS) |
+| `db_name` | `string` | `"appdb"` | Імʼя початкової бази даних |
+
+### Креденшели
+
+| Імʼя | Тип | Default | Опис |
+|---|---|---|---|
+| `username` | `string` (sensitive) | — (обовʼязкова) | Майстер-користувач БД |
+| `password` | `string` (sensitive) | — (обовʼязкова) | Пароль майстер-користувача |
+
+### Мережа
+
+| Імʼя | Тип | Default | Опис |
+|---|---|---|---|
+| `vpc_id` | `string` | — (обовʼязкова) | ID VPC |
+| `subnet_ids` | `list(string)` | — (обовʼязкова) | ID підмереж для DB Subnet Group (зазвичай приватні) |
+| `db_port` | `number` | `5432` | Порт БД (5432 — postgres, 3306 — mysql) |
+| `allowed_cidr_blocks` | `list(string)` | `["10.0.0.0/16"]` | CIDR, яким дозволено підключатися до БД |
+
+### Parameter Group
+
+| Імʼя | Тип | Default | Опис |
+|---|---|---|---|
+| `max_connections` | `string` | `"100"` | Параметр `max_connections` |
+| `log_statement` | `string` | `"all"` | Параметр `log_statement` (`none`, `ddl`, `mod`, `all`) |
+| `work_mem` | `string` | `"4MB"` | Параметр `work_mem` (тільки для PostgreSQL) |
+
+### Lifecycle
+
+| Імʼя | Тип | Default | Опис |
+|---|---|---|---|
+| `skip_final_snapshot` | `bool` | `true` | Пропускати фінальний снепшот при видаленні (true для навчальних середовищ) |
+| `deletion_protection` | `bool` | `false` | Захист від видалення (для prod рекомендується `true`) |
+
+## Outputs
+
+| Імʼя | Опис |
+|---|---|
+| `endpoint` | Хост для підключення (Aurora cluster endpoint або RDS address) |
+| `port` | Порт БД |
+| `database_name` | Імʼя початкової БД |
+| `cluster_id` | ID Aurora-кластера (`null`, якщо `use_aurora = false`) |
+| `instance_id` | ID звичайної RDS instance (`null`, якщо `use_aurora = true`) |
+| `writer_instance_id` | ID Aurora writer instance (`null`, якщо `use_aurora = false`) |
+| `arn` | ARN кластера або instance |
+| `security_group_id` | ID Security Group, створеної модулем |
+| `subnet_group_name` | Імʼя DB Subnet Group |
+| `engine` | Фактичний engine |
+| `use_aurora` | Чи створено Aurora |
+
+Outputs `endpoint`, `port`, `database_name`, `arn` працюють **в обох режимах** (через `coalesce` + `one`), тому викликаючий код не потребує `if use_aurora`.
+
+## Як змінити параметри
+
+### Змінити engine (PostgreSQL → MySQL)
+
+~~~hcl
+engine                 = "mysql"
+engine_version         = "8.0.35"
+parameter_group_family = "mysql8.0"
+db_port                = 3306
+~~~
+
+⚠️ `work_mem` — параметр PostgreSQL. Для MySQL його треба прибрати або замінити (наприклад, на `max_allowed_packet`). Модуль наразі завжди передає `work_mem` — це обмеження, яке варто врахувати при використанні MySQL.
+
+### Змінити клас інстансу
+
+~~~hcl
+instance_class = "db.r6g.large"   # замість db.t3.micro
+~~~
+
+### Змінити параметри Parameter Group
+
+~~~hcl
+max_connections = "500"
+log_statement   = "ddl"
+work_mem        = "16MB"
+~~~
+
+### Перемкнути на Aurora
+
+~~~hcl
+use_aurora             = true
+engine                 = "aurora-postgresql"
+engine_version         = "15.4"
+parameter_group_family = "aurora-postgresql15"
+~~~
+
+## Обмеження
+
+- **Reader instances для Aurora** не створюються — тільки writer. Щоб додати reader, достатньо додати ще один `aws_rds_cluster_instance` з `count = N` і `promotion_tier`.
+- **`work_mem`** завжди передається в parameter group — для MySQL це призведе до помилки. Для MySQL-варіанту модуль треба адаптувати (прибрати `work_mem` або зробити його умовним).
+- **Enhanced monitoring** (`monitoring_role_arn`) не налаштовується — щоб не створювати IAM-роль. `performance_insights_enabled = true` працює без додаткової ролі.
+- **Aurora Serverless v2** не підтримується — модуль створює provisioned-інстанси.
+
+## Видалення
+
+Для навчальних середовищ:
+
+~~~hcl
+skip_final_snapshot = true
+deletion_protection = false
+~~~
+
+Тоді `terraform destroy` видалить БД без помилок. Для продакшн:
+
+~~~hcl
+skip_final_snapshot = false
+deletion_protection = true
+~~~
+
+⚠️ Не забувайте: після `terraform destroy` основного стеку **спочатку** видаліть ресурси основного стеку, **потім** — S3-бакет і DynamoDB-таблицю, які зберігають стейт. Інакше втратите можливість керувати інфраструктурою.
