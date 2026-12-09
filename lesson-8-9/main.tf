@@ -119,7 +119,7 @@ module "rds" {
   engine                 = var.use_aurora ? "aurora-postgresql" : "postgres"
   engine_version         = var.use_aurora ? "15.4" : "15.4"
   parameter_group_family = var.use_aurora ? "aurora-postgresql15" : "postgres15"
-  instance_class         = "db.t3.micro"
+  instance_class         = var.use_aurora ? "db.t3.medium" : "db.t3.micro"
   allocated_storage      = 20
   multi_az               = false
   db_name                = "appdb"

@@ -59,16 +59,18 @@ variable "engine_version" {
 }
 
 variable "parameter_group_family" {
-  description = "Родина parameter group. Для RDS: postgres15, mysql8.0. Для Aurora: aurora-postgresql15, aurora-mysql8.0"
+  description = "Родина parameter group. Має відповідати engine: postgres→postgresNN, mysql→mysqlN.N, aurora-postgresql→aurora-postgresqlNN, aurora-mysql→aurora-mysqlN.N"
   type        = string
   default     = "postgres15"
 
   validation {
     condition = (
-      (var.use_aurora && can(regex("^aurora-", var.parameter_group_family))) ||
-      (!var.use_aurora && !can(regex("^aurora-", var.parameter_group_family)))
+      (var.engine == "postgres" && can(regex("^postgres[0-9]+$", var.parameter_group_family))) ||
+      (var.engine == "mysql" && can(regex("^mysql[0-9.]+$", var.parameter_group_family))) ||
+      (var.engine == "aurora-postgresql" && can(regex("^aurora-postgresql[0-9]+$", var.parameter_group_family))) ||
+      (var.engine == "aurora-mysql" && can(regex("^aurora-mysql[0-9.]+$", var.parameter_group_family)))
     )
-    error_message = "parameter_group_family має починатися з 'aurora-' для Aurora і НЕ мати цього префікса для звичайної RDS."
+    error_message = "parameter_group_family має відповідати engine: postgres→postgresNN, mysql→mysqlN.N, aurora-postgresql→aurora-postgresqlNN, aurora-mysql→aurora-mysqlN.N."
   }
 }
 

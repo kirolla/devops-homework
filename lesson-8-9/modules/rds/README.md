@@ -248,3 +248,94 @@ parameter_group_family = "aurora-postgresql15"
 | `false` | `mysql` | `mysql8.0` |
 | `true` | `aurora-postgresql` | `aurora-postgresql15` |
 | `true` | `aurora-mysql` | `aurora-mysql8.0` |
+
+## Технічні деталі: Aurora Parameter Groups
+
+### Чому `family` для instance PG — без префікса `aurora-`
+
+AWS використовує **різні family** для cluster і instance parameter groups Aurora:
+
+| Ресурс | Family (Aurora PostgreSQL 15) | Family (Aurora MySQL 8.0) |
+|---|---|---|
+| `aws_rds_cluster_parameter_group` | `aurora-postgresql15` | `aurora-mysql8.0` |
+| `aws_db_parameter_group` (instance) | `postgres15` | `mysql8.0` |
+
+Тому в модулі:
+
+~~~hcl
+# cluster PG — family з префіксом aurora-
+family = var.parameter_group_family                    # aurora-postgresql15
+
+# instance PG — family БЕЗ префікса aurora-
+family = replace(var.parameter_group_family, "aurora-", "")  # postgres15
+~~~
+
+Якщо передати `aurora-postgresql15` в `aws_db_parameter_group` (instance-level), AWS поверне помилку `InvalidParameterValue: Invalid DB parameter group family`. Тому `replace()` — не спрощення, а **необхідність**.
+
+Перевірка через AWS CLI:
+
+~~~bash
+# RDS instance parameter group families (включно з Aurora instance PG)
+aws rds describe-db-parameter-groups \
+  --query "DBParameterGroups[].DBParameterGroupFamily" \
+  --region eu-north-1 | sort -u
+
+# Aurora cluster parameter group families
+aws rds describe-db-cluster-parameter-groups \
+  --query "DBClusterParameterGroups[].DBClusterParameterGroupFamily" \
+  --region eu-north-1 | sort -u
+~~~
+
+### Розподіл параметрів Aurora PostgreSQL
+
+AWS розділяє параметри Aurora PostgreSQL на **cluster-level** і **instance-level**:
+
+| Параметр | Рівень | Parameter Group | Обґрунтування |
+|---|---|---|---|
+| `log_statement` | cluster | `aws_rds_cluster_parameter_group` | Загальний для всього кластера |
+| `work_mem` | instance | `aws_db_parameter_group.aurora_instance` | Памʼять backend-процесу на інстансі |
+| `max_connections` | instance | `aws_db_parameter_group.aurora_instance` | Кількість зʼєднань на інстанс |
+
+Перевірка через AWS CLI:
+
+~~~bash
+# instance-level (очікуємо work_mem і max_connections)
+aws rds describe-db-parameters \
+  --db-parameter-group-name default.postgres15 \
+  --query "Parameters[?ParameterName=='work_mem' || ParameterName=='max_connections'].ParameterName" \
+  --region eu-north-1
+
+# cluster-level (очікуємо log_statement)
+aws rds describe-db-cluster-parameters \
+  --db-cluster-parameter-group-name default.aurora-postgresql15 \
+  --query "Parameters[?ParameterName=='log_statement'].ParameterName" \
+  --region eu-north-1
+~~~
+
+### Порівняння з Aurora MySQL
+
+| Параметр | Рівень | Примітка |
+|---|---|---|
+| `log_statement` | — | Не існує в MySQL; використовується `general_log` |
+| `work_mem` | — | Не існує в MySQL |
+| `max_connections` | instance | Доступний |
+
+Тому для Aurora MySQL модуль передає лише `max_connections` в instance PG, а cluster PG залишається порожнім.
+
+### Instance class для Aurora
+
+Мінімальний підтримуваний клас для Aurora — `db.t3.medium` (або `db.t4g.medium`). `db.t3.micro` **не підтримується** Aurora. У `main.tf` це враховано:
+
+~~~hcl
+instance_class = var.use_aurora ? "db.t3.medium" : "db.t3.micro"
+~~~
+
+Перевірка підтримуваних класів:
+
+~~~bash
+aws rds describe-orderable-db-instance-options \
+  --engine aurora-postgresql \
+  --engine-version 15.4 \
+  --query "OrderableDBInstanceOptions[].DBInstanceClass" \
+  --region eu-north-1
+~~~
