@@ -3,7 +3,7 @@ provider "aws" {
 }
 
 resource "aws_s3_bucket" "tf_state" {
-  bucket = "lesson-8-9-tfstate-kirolla-2026"
+  bucket        = "lesson-8-9-tfstate-kirolla-2026"
   force_destroy = true
 }
 
