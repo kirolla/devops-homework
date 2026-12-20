@@ -47,3 +47,9 @@ variable "ecr_repository_arn" {
   description = "ECR repository ARN allowed for Jenkins image pushes"
   type        = string
 }
+
+variable "eks_public_access_cidr" {
+  description = "CIDR для доступу до EKS API"
+  type        = string
+  default     = "0.0.0.0/0"
+}

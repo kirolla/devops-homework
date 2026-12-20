@@ -27,6 +27,7 @@ resource "aws_eks_cluster" "this" {
     subnet_ids              = var.subnet_ids
     endpoint_private_access = true
     endpoint_public_access  = true
+    public_access_cidrs     = [var.eks_public_access_cidr]
   }
 
   depends_on = [aws_iam_role_policy_attachment.cluster_policy]
