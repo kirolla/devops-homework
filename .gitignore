@@ -35,3 +35,4 @@ kubeconfig
 # Старі ДЗ (не потрібні в final-project)
 lesson-5/
 lesson-7/
+.terraform.lock.hcl
