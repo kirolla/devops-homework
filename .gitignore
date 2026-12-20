@@ -36,3 +36,4 @@ kubeconfig
 lesson-5/
 lesson-7/
 .terraform.lock.hcl
+tfplan
