@@ -1,17 +1,37 @@
+# Terraform
 .terraform/
 *.tfstate
+*.tfstate.*
 *.tfstate.backup
-.terraform.lock.hcl
-.DS_Store
+terraform.tfvars
+*.tfplan
+crash.log
+terraform-state-backup*.json
+
+# Python
 venv/
 __pycache__/
 *.pyc
+
+# Archives / backups
 *.zip
+*.bak
 *.swp
+
+# IDE
+.idea/
+.vscode/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Secrets
+db.env
+kubeconfig
+*.pem
+*.key
+
+# Старі ДЗ (не потрібні в final-project)
 lesson-5/
-*.zip
-terraform-state-backup.json
-*.tfplan
-*.tfstate.*
-!lesson-8-9/.terraform.lock.hcl
 lesson-7/
