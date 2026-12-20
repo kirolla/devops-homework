@@ -38,8 +38,8 @@ spec:
         }
     }
     environment {
-        ECR_REPO = "171379772789.dkr.ecr.eu-north-1.amazonaws.com/django-app"
-        ECR_REGISTRY = "171379772789.dkr.ecr.eu-north-1.amazonaws.com"
+        ECR_REPO = "856412808082.dkr.ecr.eu-north-1.amazonaws.com/django-app"
+        ECR_REGISTRY = "856412808082.dkr.ecr.eu-north-1.amazonaws.com"
         AWS_REGION = "eu-north-1"
         IMAGE_TAG = "${BUILD_NUMBER}"
         GIT_REPO = "https://github.com/kirolla/devops-homework.git"
@@ -68,8 +68,8 @@ spec:
                 container('kaniko') {
                     sh '''
                     /kaniko/executor \
-                      --context=`pwd` \
-                      --dockerfile=`pwd`/Dockerfile \
+                      --context=/workspace/Django \
+                      --dockerfile=/workspace/Django/Dockerfile \
                       --destination=${ECR_REPO}:${IMAGE_TAG} \
                       --cache=false
                     '''
@@ -86,11 +86,11 @@ spec:
                         git config --global user.name "Jenkins"
                         git clone https://${GITHUB_TOKEN}@github.com/kirolla/devops-homework.git repo
                         cd repo
-                        git checkout lesson-8-9
-                        yq e '.image.tag = strenv(IMAGE_TAG)' -i lesson-8-9/charts/django-app/values.yaml
-                        git add lesson-8-9/charts/django-app/values.yaml
+                        git checkout final-project
+                        yq e '.image.tag = strenv(IMAGE_TAG)' -i charts/django-app/values.yaml
+                        git add charts/django-app/values.yaml
                         git commit -m "chore: update image tag to ${IMAGE_TAG}"
-                        git push origin lesson-8-9
+                        git push origin final-project
                         '''
                     }
                 }

@@ -14,7 +14,7 @@ controller:
     limits:
       cpu: "1000m"
       memory: "2Gi"
-  
+
   JCasC:
     configScripts:
       credentials: |
@@ -39,10 +39,10 @@ controller:
                           url('https://github.com/kirolla/devops-homework.git')
                           credentialsId('github-token')
                         }
-                        branch('*/lesson-8-9')
+                        branch('*/final-project')
                       }
                     }
-                    scriptPath('lesson-8-9/Jenkinsfile')
+                    scriptPath('Django/Jenkinsfile')
                   }
                 }
               }

@@ -1,12 +1,12 @@
-replicaCount: 1
+replicaCount: 2
 
 image:
-  repository: "171379772789.dkr.ecr.eu-north-1.amazonaws.com/django-app"
+  repository: "856412808082.dkr.ecr.eu-north-1.amazonaws.com/django-app"
   tag: "latest"
   pullPolicy: Always
 
 service:
-  type: LoadBalancer
+  type: ClusterIP
   port: 80
   targetPort: 8000
 
@@ -15,9 +15,9 @@ config:
   DJANGO_ALLOWED_HOSTS: "*"
 
 autoscaling:
-  enabled: false
-  minReplicas: 1
-  maxReplicas: 2
+  enabled: true
+  minReplicas: 2
+  maxReplicas: 6
   targetCPUUtilizationPercentage: 70
 
 secret: {}
