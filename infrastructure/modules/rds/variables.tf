@@ -55,7 +55,7 @@ variable "engine" {
 variable "engine_version" {
   description = "Версія engine (наприклад, 15.4 для postgres, 8.0.35 для mysql)"
   type        = string
-  default     = "15.4"
+  default     = "15.20"
 }
 
 variable "parameter_group_family" {
@@ -159,7 +159,7 @@ variable "log_statement" {
 variable "work_mem" {
   description = "Значення параметра work_mem (тільки для PostgreSQL)"
   type        = string
-  default     = "4MB"
+  default     = "4096"
 }
 
 ###############################################################################

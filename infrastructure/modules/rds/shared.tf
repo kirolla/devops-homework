@@ -71,8 +71,9 @@ resource "aws_db_parameter_group" "this" {
   dynamic "parameter" {
     for_each = { max_connections = var.max_connections }
     content {
-      name  = parameter.key
-      value = parameter.value
+      name         = parameter.key
+      value        = parameter.value
+      apply_method = "pending-reboot"
     }
   }
 
@@ -82,8 +83,9 @@ resource "aws_db_parameter_group" "this" {
       work_mem      = var.work_mem
     } : {}
     content {
-      name  = parameter.key
-      value = parameter.value
+      name         = parameter.key
+      value        = parameter.value
+      apply_method = "pending-reboot"
     }
   }
 
@@ -110,8 +112,9 @@ resource "aws_rds_cluster_parameter_group" "this" {
   dynamic "parameter" {
     for_each = local.is_aurora_postgres ? { log_statement = var.log_statement } : {}
     content {
-      name  = parameter.key
-      value = parameter.value
+      name         = parameter.key
+      value        = parameter.value
+      apply_method = "pending-reboot"
     }
   }
 
@@ -138,16 +141,18 @@ resource "aws_db_parameter_group" "aurora_instance" {
   dynamic "parameter" {
     for_each = { max_connections = var.max_connections }
     content {
-      name  = parameter.key
-      value = parameter.value
+      name         = parameter.key
+      value        = parameter.value
+      apply_method = "pending-reboot"
     }
   }
 
   dynamic "parameter" {
     for_each = local.is_aurora_postgres ? { work_mem = var.work_mem } : {}
     content {
-      name  = parameter.key
-      value = parameter.value
+      name         = parameter.key
+      value        = parameter.value
+      apply_method = "pending-reboot"
     }
   }
 
