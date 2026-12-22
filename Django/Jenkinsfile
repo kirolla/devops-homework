@@ -88,52 +88,21 @@ EOF
         stage('Update Helm values.yaml') {
             steps {
                 container('git') {
-                    withCredentials([
-                        usernamePassword(
-                            credentialsId: 'github-token',
-                            usernameVariable: 'GITHUB_USER',
-                            passwordVariable: 'GITHUB_TOKEN'
-                        )
-                    ]) {
-                        sh '''
-                            set +x
-                            cd /home/jenkins/agent/workspace/django-app-pipeline
-
-                            wget -q https://github.com/mikefarah/yq/releases/download/v4.44.3/yq_linux_amd64 -O /tmp/yq
-                            chmod +x /tmp/yq
-
-                            git config user.email "jenkins@example.com"
-                            git config user.name "Jenkins"
-
-                            cat > /tmp/git-askpass.sh <<'EOF'
+                    sh """
+                        cat > /tmp/check-jenkins-git.sh <<'EOF'
 #!/bin/sh
-case "$1" in
-  *Username*) printf '%s\n' "$GITHUB_USER" ;;
-  *Password*) printf '%s\n' "$GITHUB_TOKEN" ;;
-esac
+set +x
+cd /home/jenkins/agent/workspace/django-app-pipeline || exit 1
+echo "WORKSPACE:"
+pwd
+echo "FILES:"
+ls -la
+echo "GIT ROOT:"
+git rev-parse --show-toplevel
 EOF
-                            chmod 700 /tmp/git-askpass.sh
-
-                            export GIT_ASKPASS=/tmp/git-askpass.sh
-                            export GIT_TERMINAL_PROMPT=0
-
-                            git remote set-url origin https://github.com/kirolla/devops-homework.git
-                            git fetch origin final-project
-                            git checkout -B final-project origin/final-project
-
-                            /tmp/yq e '.image.tag = strenv(IMAGE_TAG)' -i charts/django-app/values.yaml
-
-                            git add charts/django-app/values.yaml
-                            git commit -m "chore: update image tag to ${IMAGE_TAG}" || {
-                                echo "No changes to commit"
-                                exit 0
-                            }
-
-                            git push origin HEAD:final-project
-
-                            rm -f /tmp/git-askpass.sh
-                        '''
-                    }
+                        chmod +x /tmp/check-jenkins-git.sh
+                        /tmp/check-jenkins-git.sh
+                    """
                 }
             }
         }
