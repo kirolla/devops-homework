@@ -1,0 +1,2 @@
+# Скопируйте в terraform.tfvars и заполните реальными значениями
+db_password = "CHANGE_ME"

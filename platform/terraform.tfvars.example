@@ -1,0 +1,3 @@
+# Скопируйте в terraform.tfvars и заполните реальными значениями
+github_token     = "ghp_CHANGE_ME"
+grafana_password = "CHANGE_ME"
