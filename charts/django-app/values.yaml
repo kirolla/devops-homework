@@ -1,23 +1,18 @@
 replicaCount: 2
-
 image:
   repository: "856412808082.dkr.ecr.eu-north-1.amazonaws.com/django-app"
-  tag: "latest"
+  tag: "7"
   pullPolicy: Always
-
 service:
   type: ClusterIP
   port: 80
   targetPort: 8000
-
 config:
   DJANGO_DEBUG: "False"
   DJANGO_ALLOWED_HOSTS: "*"
-
 autoscaling:
   enabled: true
   minReplicas: 2
   maxReplicas: 6
   targetCPUUtilizationPercentage: 70
-
 secret: {}
