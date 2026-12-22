@@ -21,7 +21,7 @@ resource "helm_release" "jenkins" {
   chart      = "jenkins"
   version    = var.chart_version
   timeout    = 1200
-  wait       = false
+  wait       = true
 
   values = [
     templatefile("${path.module}/values.yaml", {
