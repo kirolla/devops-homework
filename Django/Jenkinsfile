@@ -44,11 +44,30 @@ spec:
         IMAGE_TAG = "${BUILD_NUMBER}"
         GIT_REPO = "https://github.com/kirolla/devops-homework.git"
     }
+    options {
+        skipDefaultCheckout(true)
+    }
     stages {
-        stage('Declarative: Checkout SCM') {
+        stage('Checkout') {
             steps {
                 container('git') {
                     checkout scm
+                }
+            }
+        }
+        stage('Guard') {
+            steps {
+                container('git') {
+                    script {
+                        def msg = sh(
+                            script: 'git log -1 --pretty=%s',
+                            returnStdout: true
+                        ).trim()
+                        if (msg ==~ /^chore: update image tag to .*/) {
+                            currentBuild.result = 'NOT_BUILT'
+                            error("Skipping build: previous commit was made by Jenkins (${msg})")
+                        }
+                    }
                 }
             }
         }
