@@ -20,9 +20,10 @@ resource "helm_release" "argocd_apps" {
       ]
       repositories = [
         {
-          name = "devops-homework"
-          url  = var.git_repo_url
-          type = "git"
+          name      = "devops-homework"
+          namespace = kubernetes_namespace.argocd.metadata[0].name
+          url       = var.git_repo_url
+          type      = "git"
         }
       ]
     })
