@@ -23,3 +23,8 @@ secret:
   DB_PASSWORD: "change-me"
   DB_HOST: "change-me.rds.amazonaws.com"
   DB_PORT: "5432"
+
+serviceMonitor:
+  enabled: true
+  releaseLabel: monitoring
+  interval: 30s
