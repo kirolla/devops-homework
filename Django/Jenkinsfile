@@ -97,6 +97,7 @@ EOF
                     ]) {
                         sh '''
                             set +x
+                            cd /home/jenkins/agent/workspace/django-app-pipeline
 
                             wget -q https://github.com/mikefarah/yq/releases/download/v4.44.3/yq_linux_amd64 -O /tmp/yq
                             chmod +x /tmp/yq
