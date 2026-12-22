@@ -15,4 +15,11 @@ autoscaling:
   minReplicas: 2
   maxReplicas: 6
   targetCPUUtilizationPercentage: 70
-secret: {}
+secret:
+  enabled: false
+  DJANGO_SECRET_KEY: ""
+  DB_NAME: "appdb"
+  DB_USER: "dbadmin"
+  DB_PASSWORD: ""
+  DB_HOST: ""
+  DB_PORT: "5432"
