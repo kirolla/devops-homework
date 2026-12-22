@@ -16,14 +16,16 @@
 
 ## Модули
 
-- `infrastructure/modules/vpc` — VPC, подсети, Internet Gateway, NAT
-- `infrastructure/modules/ecr` — ECR-репозиторий
-- `infrastructure/modules/eks` — EKS-кластер, node group, OIDC, EBS CSI driver
-- `infrastructure/modules/rds` — RDS PostgreSQL / Aurora
-- `platform/modules/s3-backend` — S3 + DynamoDB для стейтов
-- `platform/modules/jenkins` — Jenkins (Helm)
-- `platform/modules/argo_cd` — Argo CD (Helm) + Helm-чарт для Application
-- `platform/modules/monitoring` — kube-prometheus-stack (Prometheus, Grafana, Alertmanager)
+Все Terraform-модули лежат в корневой папке `modules/` и используются из трёх стеков:
+
+- `modules/vpc` — VPC, подсети, Internet Gateway, NAT (используется в `infrastructure/`)
+- `modules/ecr` — ECR-репозиторий (используется в `infrastructure/`)
+- `modules/eks` — EKS-кластер, node group, OIDC, EBS CSI driver (используется в `infrastructure/`)
+- `modules/rds` — RDS PostgreSQL / Aurora (используется в `infrastructure/`)
+- `modules/jenkins` — Jenkins (Helm) (используется в `platform/`)
+- `modules/argo_cd` — Argo CD (Helm) + Helm-чарт для Application и Repository (используется в `platform/`)
+- `modules/monitoring` — kube-prometheus-stack + metrics-server (используется в `platform/`)
+- `modules/s3-backend` — S3 + DynamoDB для стейтов. **Не используется в текущей конфигурации**: `bootstrap/main.tf` создаёт бакет и таблицу напрямую. Модуль оставлен для справки и возможного рефакторинга `bootstrap/`.
 
 ## CI/CD
 
