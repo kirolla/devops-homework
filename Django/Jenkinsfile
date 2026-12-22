@@ -63,6 +63,21 @@ spec:
                 }
             }
         }
+        stage('Debug Path') {
+            steps {
+                container('git') {
+                    sh '''
+                    cat <<EOF
+PWD: $(pwd)
+Dockerfile location:
+$(find . -name Dockerfile)
+Directory listing:
+$(ls -la)
+EOF
+                    '''
+                }
+            }
+        }
         stage('Build and Push to ECR') {
             steps {
                 container('kaniko') {
