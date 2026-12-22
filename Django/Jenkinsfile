@@ -58,7 +58,16 @@ spec:
                     sh '''
                     TOKEN=$(aws ecr get-login-password --region ${AWS_REGION})
                     mkdir -p /kaniko/.docker
-                    echo "{\"auths\":{\"${ECR_REGISTRY}\":{\"auth\":\"$(echo -n "AWS:${TOKEN}" | base64)\"}}}" > /kaniko/.docker/config.json
+                    AUTH=$(printf '%s:%s' "AWS" "$TOKEN" | base64 | tr -d '\n')
+                    cat > /kaniko/.docker/config.json <<EOF
+{
+  "auths": {
+    "${ECR_REGISTRY}": {
+      "auth": "${AUTH}"
+    }
+  }
+}
+EOF
                     '''
                 }
             }
