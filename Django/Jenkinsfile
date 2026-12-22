@@ -88,24 +88,52 @@ EOF
         stage('Update Helm values.yaml') {
             steps {
                 container('git') {
-                    withCredentials([usernamePassword(credentialsId: 'github-token', usernameVariable: 'GITHUB_USER', passwordVariable: 'GITHUB_TOKEN')]) {
-                        withEnv(["GITHUB_USER=${GITHUB_USER}", "GITHUB_TOKEN=${GITHUB_TOKEN}"]) {
+                    withCredentials([
+                        usernamePassword(
+                            credentialsId: 'github-token',
+                            usernameVariable: 'GITHUB_USER',
+                            passwordVariable: 'GITHUB_TOKEN'
+                        )
+                    ]) {
                         sh '''
-                        wget https://github.com/mikefarah/yq/releases/download/v4.44.3/yq_linux_amd64 -O /usr/bin/yq && chmod +x /usr/bin/yq
-                        git config --global user.email "jenkins@example.com"
-                        git config --global user.name "Jenkins"
-                        git clone https://$GITHUB_USER:$GITHUB_TOKEN@github.com/kirolla/devops-homework.git repo
-                        cd repo
-                        git checkout final-project
-                        yq e '.image.tag = strenv(IMAGE_TAG)' -i charts/django-app/values.yaml
-                        git add charts/django-app/values.yaml
-                        git commit -m "chore: update image tag to ${IMAGE_TAG}"
-                        git push origin final-project
+                            set +x
+
+                            wget -q https://github.com/mikefarah/yq/releases/download/v4.44.3/yq_linux_amd64 -O /tmp/yq
+                            chmod +x /tmp/yq
+
+                            git config user.email "jenkins@example.com"
+                            git config user.name "Jenkins"
+
+                            cat > /tmp/git-askpass.sh <<'EOF'
+#!/bin/sh
+case "$1" in
+  *Username*) printf '%s\n' "$GITHUB_USER" ;;
+  *Password*) printf '%s\n' "$GITHUB_TOKEN" ;;
+esac
+EOF
+                            chmod 700 /tmp/git-askpass.sh
+
+                            export GIT_ASKPASS=/tmp/git-askpass.sh
+                            export GIT_TERMINAL_PROMPT=0
+
+                            git remote set-url origin https://github.com/kirolla/devops-homework.git
+                            git fetch origin final-project
+                            git checkout -B final-project origin/final-project
+
+                            /tmp/yq e '.image.tag = strenv(IMAGE_TAG)' -i charts/django-app/values.yaml
+
+                            git add charts/django-app/values.yaml
+                            git commit -m "chore: update image tag to ${IMAGE_TAG}" || {
+                                echo "No changes to commit"
+                                exit 0
+                            }
+
+                            git push origin HEAD:final-project
+
+                            rm -f /tmp/git-askpass.sh
                         '''
-                        }
                     }
                 }
             }
         }
-    }
 }
