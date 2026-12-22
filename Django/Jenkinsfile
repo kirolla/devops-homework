@@ -63,28 +63,13 @@ spec:
                 }
             }
         }
-        stage('Debug Path') {
-            steps {
-                container('git') {
-                    sh '''
-                    cat <<EOF
-PWD: $(pwd)
-Dockerfile location:
-$(find . -name Dockerfile)
-Directory listing:
-$(ls -la)
-EOF
-                    '''
-                }
-            }
-        }
         stage('Build and Push to ECR') {
             steps {
                 container('kaniko') {
                     sh '''
                     /kaniko/executor \
-                      --context=/workspace/Django \
-                      --dockerfile=/workspace/Django/Dockerfile \
+                      --context=$(pwd)/Django \
+                      --dockerfile=$(pwd)/Django/Dockerfile \
                       --destination=${ECR_REPO}:${IMAGE_TAG} \
                       --cache=false
                     '''
