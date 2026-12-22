@@ -140,6 +140,12 @@ variable "allowed_cidr_blocks" {
   default     = ["10.0.0.0/16"]
 }
 
+variable "allowed_security_group_ids" {
+  description = "Security Group ID, яким дозволено підключатися до БД (source_security_group_id)"
+  type        = list(string)
+  default     = []
+}
+
 ###############################################################################
 # Параметри Parameter Group
 ###############################################################################

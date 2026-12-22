@@ -55,7 +55,8 @@ module "rds" {
   vpc_id              = module.vpc.vpc_id
   subnet_ids          = module.vpc.private_subnets
   db_port             = 5432
-  allowed_cidr_blocks = [var.vpc_cidr]
+  allowed_cidr_blocks         = []
+  allowed_security_group_ids  = [module.eks.cluster_security_group_id]
 
   max_connections = "100"
   log_statement   = "all"

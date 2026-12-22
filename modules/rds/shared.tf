@@ -30,6 +30,17 @@ resource "aws_security_group" "this" {
     cidr_blocks = var.allowed_cidr_blocks
   }
 
+  dynamic "ingress" {
+    for_each = toset(var.allowed_security_group_ids)
+    content {
+      description              = "DB access from allowed Security Groups"
+      from_port                = var.db_port
+      to_port                  = var.db_port
+      protocol                 = "tcp"
+      security_groups          = [ingress.value]
+    }
+  }
+
   egress {
     description = "Allow all outbound traffic"
     from_port   = 0
