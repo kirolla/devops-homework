@@ -140,6 +140,7 @@ EOF
                             git checkout -B final-project origin/final-project
 
                             wget -q https://github.com/mikefarah/yq/releases/download/v4.44.3/yq_linux_amd64 -O /tmp/yq
+                            echo "a2c097180dd884a8d50c956ee16a9cec070f30a7947cf4ebf87d5f36213e9ed7  /tmp/yq" | sha256sum -c -
                             chmod +x /tmp/yq
                             /tmp/yq e '.image.tag = strenv(IMAGE_TAG)' -i charts/django-app/values.yaml
 
