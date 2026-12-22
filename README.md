@@ -37,9 +37,24 @@
 
 ## Развёртывание
 
-    cd bootstrap && terraform init && terraform apply
-    cd ../infrastructure && terraform init && terraform apply
-    cd ../platform && terraform init && terraform apply
+    # 1. Bootstrap: создаёт S3 bucket и DynamoDB для state
+    cd bootstrap
+    terraform init
+    terraform apply
+
+    # 2. Infrastructure: backend подключается к созданному bucket
+    cd ../infrastructure
+    terraform init \
+      -backend-config="bucket=$(terraform -chdir=../bootstrap output -raw s3_bucket)" \
+      -backend-config="dynamodb_table=$(terraform -chdir=../bootstrap output -raw dynamodb_table)"
+    terraform apply
+
+    # 3. Platform: тот же bucket, другой key
+    cd ../platform
+    terraform init \
+      -backend-config="bucket=$(terraform -chdir=../bootstrap output -raw s3_bucket)" \
+      -backend-config="dynamodb_table=$(terraform -chdir=../bootstrap output -raw dynamodb_table)"
+    terraform apply
 
 ## Проверка
 
