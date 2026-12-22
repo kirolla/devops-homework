@@ -1,0 +1,17 @@
+# Final DevOps Project — Django on AWS EKS
+
+Проект развёртывает Django-приложение в AWS EKS с полным CI/CD-циклом: Jenkins собирает образ через Kaniko и пушит в ECR, обновляет тег в charts/django-app/values.yaml, Argo CD синхронизирует кластер с Git, Prometheus и Grafana собирают метрики, HPA масштабирует поды по CPU.
+
+Инфраструктура разделена на три независимых корня Terraform: bootstrap/ создаёт S3-бакет и DynamoDB для хранения Terraform state (применяется первым), infrastructure/ создаёт VPC, ECR, EKS и RDS/Aurora (применяется вторым), platform/ разворачивает Jenkins, Argo CD и Monitoring через Helm (применяется третьим). Каждый корень имеет свой backend.tf с отдельным ключом в S3.
+
+Модули: infrastructure/modules/vpc (VPC, подсети, Internet Gateway, NAT), infrastructure/modules/ecr (ECR-репозиторий), infrastructure/modules/eks (EKS-кластер, node group, OIDC, EBS CSI driver), infrastructure/modules/rds (RDS PostgreSQL / Aurora), platform/modules/s3-backend (S3 + DynamoDB для стейтов), platform/modules/jenkins (Jenkins Helm), platform/modules/argo_cd (Argo CD Helm + Helm-чарт для Application), platform/modules/monitoring (kube-prometheus-stack: Prometheus, Grafana, Alertmanager).
+
+CI/CD: Jenkins Job django-app использует Pipeline из Django/Jenkinsfile, выполняет checkout SCM, аутентификацию в ECR, сборку образа Kaniko из Django/Dockerfile с push в ECR под тегом BUILD_NUMBER, обновление charts/django-app/values.yaml и push в final-project; Argo CD автоматически синхронизирует charts/django-app с кластером (Automated, Prune, SelfHeal), Deployment django-app в namespace django обновляется с новым образом.
+
+Развёртывание: cd bootstrap && terraform init && terraform apply; cd ../infrastructure && terraform init && terraform apply; cd ../platform && terraform init && terraform apply.
+
+Проверка: kubectl port-forward svc/jenkins 8080:80 -n jenkins; kubectl port-forward svc/argocd-server 8081:80 -n argocd (Argo CD работает в insecure-режиме, plain HTTP); kubectl port-forward svc/monitoring-grafana 3000:80 -n monitoring; kubectl get pods -n django; kubectl get hpa -n django.
+
+Удаление: cd platform && terraform destroy; cd ../infrastructure && terraform destroy; cd ../bootstrap && terraform destroy. Важно: terraform destroy в bootstrap/ удаляет S3-бакет и DynamoDB, используемые для стейтов, поэтому после удаления всей инфраструктуры порядок запуска нужно повторить с bootstrap/.
+
+Мониторинг и автомасштабирование: Prometheus собирает метрики с Django (/metrics через django-prometheus), узлов и kube-state-metrics; Grafana dashboard — стандартный kube-prometheus-stack + метрики Django; HPA django-app — CPU target 70%, min 2, max 6 реплик.
