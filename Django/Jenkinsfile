@@ -93,7 +93,7 @@ EOF
                         wget https://github.com/mikefarah/yq/releases/download/v4.44.3/yq_linux_amd64 -O /usr/bin/yq && chmod +x /usr/bin/yq
                         git config --global user.email "jenkins@example.com"
                         git config --global user.name "Jenkins"
-                        git clone https://${GITHUB_USER}:${GITHUB_TOKEN}@github.com/kirolla/devops-homework.git repo
+                        git clone https://$GITHUB_USER:$GITHUB_TOKEN@github.com/kirolla/devops-homework.git repo
                         cd repo
                         git checkout final-project
                         yq e '.image.tag = strenv(IMAGE_TAG)' -i charts/django-app/values.yaml
