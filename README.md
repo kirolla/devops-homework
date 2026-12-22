@@ -37,6 +37,13 @@
 
 ## Развёртывание
 
+> **Перед `terraform apply` в `infrastructure/`** укажите свой IP в `terraform.tfvars`:
+> ```
+> eks_public_access_cidr = "<ваш IP>/32"
+> ```
+> Дефолт `127.0.0.1/32` безопасен, но делает EKS API недоступным с вашей машины.
+> Узнать IP: `curl -s https://checkip.amazonaws.com`
+
     # 1. Bootstrap: создаёт S3 bucket и DynamoDB для state
     cd bootstrap
     terraform init

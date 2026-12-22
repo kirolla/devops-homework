@@ -17,9 +17,14 @@ variable "cluster_version" {
 }
 
 variable "eks_public_access_cidr" {
-  description = "CIDR для доступу до EKS API (для prod — ваш IP/32)"
+  description = "CIDR для доступа к EKS API (для prod — ваш IP/32)"
   type        = string
-  default     = "0.0.0.0/0"
+  default     = "127.0.0.1/32"
+
+  validation {
+    condition     = var.eks_public_access_cidr != "0.0.0.0/0"
+    error_message = "eks_public_access_cidr не должен быть 0.0.0.0/0. Укажите IP администратора с маской /32."
+  }
 }
 
 variable "vpc_cidr" {
