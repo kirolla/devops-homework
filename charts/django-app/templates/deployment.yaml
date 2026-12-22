@@ -25,7 +25,7 @@ spec:
             - configMapRef:
                 name: {{ include "django-app.fullname" . }}
             - secretRef:
-                name: "django-app"
+                name: {{ include "django-app.fullname" . }}
           readinessProbe:
             httpGet:
               path: /healthz/

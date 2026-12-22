@@ -16,10 +16,10 @@ autoscaling:
   maxReplicas: 6
   targetCPUUtilizationPercentage: 70
 secret:
-  enabled: false
-  DJANGO_SECRET_KEY: ""
+  enabled: true
+  DJANGO_SECRET_KEY: "change-me"
   DB_NAME: "appdb"
   DB_USER: "dbadmin"
-  DB_PASSWORD: ""
-  DB_HOST: ""
+  DB_PASSWORD: "change-me"
+  DB_HOST: "change-me.rds.amazonaws.com"
   DB_PORT: "5432"
