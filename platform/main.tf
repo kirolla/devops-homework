@@ -3,7 +3,7 @@
 # ============================================================================
 
 module "jenkins" {
-  source = "./modules/jenkins"
+  source = "../modules/jenkins"
 
   namespace    = "jenkins"
   cluster_name = var.cluster_name
@@ -13,7 +13,7 @@ module "jenkins" {
 }
 
 module "argo_cd" {
-  source = "./modules/argo_cd"
+  source = "../modules/argo_cd"
 
   namespace           = "argocd"
   cluster_name        = var.cluster_name
@@ -23,7 +23,7 @@ module "argo_cd" {
 }
 
 module "monitoring" {
-  source = "./modules/monitoring"
+  source = "../modules/monitoring"
 
   namespace        = "monitoring"
   grafana_password = var.grafana_password

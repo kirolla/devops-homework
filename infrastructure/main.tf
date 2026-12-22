@@ -3,7 +3,7 @@
 # ============================================================================
 
 module "vpc" {
-  source = "./modules/vpc"
+  source = "../modules/vpc"
 
   cluster_name = var.cluster_name
   vpc_cidr     = var.vpc_cidr
@@ -11,13 +11,13 @@ module "vpc" {
 }
 
 module "ecr" {
-  source = "./modules/ecr"
+  source = "../modules/ecr"
 
   repository_name = var.ecr_repository_name
 }
 
 module "eks" {
-  source = "./modules/eks"
+  source = "../modules/eks"
 
   cluster_name       = var.cluster_name
   cluster_version    = var.cluster_version
@@ -35,7 +35,7 @@ module "eks" {
 }
 
 module "rds" {
-  source = "./modules/rds"
+  source = "../modules/rds"
 
   name        = "${var.cluster_name}-db"
   environment = "dev"

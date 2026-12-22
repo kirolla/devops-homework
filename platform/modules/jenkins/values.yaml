@@ -1,5 +1,17 @@
+persistence:
+  enabled: true
+  storageClass: "gp3-csi"
+  size: 8Gi
+
 controller:
-  serviceType: ${service_type}
+  overwritePlugins: true
+  startupProbe:
+    httpGet:
+      path: /login
+      port: http
+    failureThreshold: 120
+    periodSeconds: 10
+  serviceType: ClusterIP
   installPlugins:
     - kubernetes
     - workflow-aggregator
@@ -7,6 +19,8 @@ controller:
     - credentials-binding
     - pipeline-stage-view
     - configuration-as-code
+    - snakeyaml-api
+    - job-dsl:1.74
   resources:
     requests:
       cpu: "200m"
@@ -22,10 +36,11 @@ controller:
           system:
             domainCredentials:
             - credentials:
-              - string:
+              - usernamePassword:
                   scope: GLOBAL
                   id: "github-token"
-                  secret: "${github_token}"
+                  username: "jenkins-bot"
+                  password: "${github_token}"
                   description: "GitHub Token for Pipeline"
       jobs: |
         jobs:
@@ -37,7 +52,7 @@ controller:
                       git {
                         remote {
                           url('https://github.com/kirolla/devops-homework.git')
-                          credentialsId('github-token')
+                          credentials('github-token')
                         }
                         branch('*/final-project')
                       }
