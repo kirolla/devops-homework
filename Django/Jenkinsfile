@@ -56,6 +56,7 @@ spec:
             steps {
                 container('aws-cli') {
                     sh '''
+                    set +x
                     TOKEN=$(aws ecr get-login-password --region ${AWS_REGION})
                     mkdir -p /kaniko/.docker
                     AUTH=$(printf '%s:%s' "AWS" "$TOKEN" | base64 | tr -d '\n')
