@@ -77,9 +77,42 @@ Argo CD работает в insecure-режиме (plain HTTP), поэтому p
 
     cd platform && terraform destroy
     cd ../infrastructure && terraform destroy
-    cd ../bootstrap && terraform destroy
+
+    # Перед destroy bootstrap нужно очистить S3-бакет со стейтами:
+    # versioning + непустой бакет не дадут terraform destroy удалить его.
+    BUCKET=$(terraform -chdir=../bootstrap output -raw s3_bucket)
+
+    # 1. Удалить текущие объекты
+    aws s3 rm "s3://${BUCKET}" --recursive
+
+    # 2. Удалить все версии объектов и delete markers
+    aws s3api list-object-versions \
+      --bucket "${BUCKET}" \
+      --output json \
+      --query 'Versions[?VersionId!=null].[Key,VersionId]' \
+      --no-paginate 2>/dev/null | \
+      jq -r '.[] | @tsv' | \
+      while IFS=$'\t' read -r key version; do
+        aws s3api delete-object --bucket "${BUCKET}" --key "$key" --version-id "$version"
+      done
+
+    aws s3api list-object-versions \
+      --bucket "${BUCKET}" \
+      --output json \
+      --query 'DeleteMarkers[?VersionId!=null].[Key,VersionId]' \
+      --no-paginate 2>/dev/null | \
+      jq -r '.[] | @tsv' | \
+      while IFS=$'\t' read -r key version; do
+        aws s3api delete-object --bucket "${BUCKET}" --key "$key" --version-id "$version"
+      done
+
+    cd bootstrap && terraform destroy
 
 > **Важно:** `terraform destroy` в `bootstrap/` удаляет S3-бакет и DynamoDB, используемые для стейтов. После удаления всей инфраструктуры порядок запуска нужно повторить с `bootstrap/`.
+>
+> `force_destroy = false` в `bootstrap/main.tf` — осознанный выбор: Terraform не удалит бакет с данными автоматически. Очистка выполняется вручную командами выше, чтобы случайный `destroy` не уничтожил state.
+>
+> Для тестовой среды также включены `skip_final_snapshot = true` и `deletion_protection = false` в RDS — база удаляется без финального снимка. В продакшене эти значения нужно поменять.
 
 ## Мониторинг и автомасштабирование
 
