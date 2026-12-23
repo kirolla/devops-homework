@@ -67,7 +67,7 @@
 
 ## Проверка
 
-    kubectl port-forward svc/jenkins 8080:80 -n jenkins
+    kubectl port-forward svc/jenkins 8080:8080 -n jenkins
     kubectl port-forward svc/argocd-server 8081:80 -n argocd
     kubectl port-forward svc/monitoring-grafana 3000:80 -n monitoring
     kubectl get pods -n django
