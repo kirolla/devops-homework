@@ -1,71 +1,71 @@
 # Final DevOps Project — Django on AWS EKS
 
-Проект развёртывает Django-приложение в AWS EKS с полным CI/CD-циклом: Jenkins собирает образ через Kaniko и пушит в ECR, обновляет тег в `charts/django-app/values.yaml`, Argo CD синхронизирует кластер с Git, Prometheus и Grafana собирают метрики, HPA масштабирует поды по CPU.
+Проєкт розгортає Django-застосунок в AWS EKS з повним CI/CD-циклом: Jenkins збирає образ через Kaniko і пушить в ECR, оновлює тег у `charts/django-app/values.yaml`, Argo CD синхронізує кластер з Git, Prometheus і Grafana збирають метрики, HPA масштабує поди за CPU.
 
-## Архитектура
+## Архітектура
 
-Инфраструктура разделена на три независимых корня Terraform:
+Інфраструктура розділена на три незалежні корені Terraform:
 
-| Корень | Что создаёт | Порядок применения |
+| Корінь | Що створює | Порядок застосування |
 |---|---|---|
-| `bootstrap/` | S3-бакет и DynamoDB для Terraform state | 1-й |
+| `bootstrap/` | S3-бакет і DynamoDB для Terraform state | 1-й |
 | `infrastructure/` | VPC, ECR, EKS, RDS/Aurora | 2-й |
 | `platform/` | Jenkins, Argo CD, Monitoring (Helm) | 3-й |
 
-Каждый корень имеет свой `backend.tf` с отдельным ключом в S3.
+Кожен корінь має свій `backend.tf` з окремим ключем у S3.
 
-## Модули
+## Модулі
 
-Все Terraform-модули лежат в корневой папке `modules/` и используются из трёх стеков:
+Усі Terraform-модулі лежать у кореневій папці `modules/` і використовуються з трьох стеків:
 
-- `modules/vpc` — VPC, подсети, Internet Gateway, NAT (используется в `infrastructure/`)
-- `modules/ecr` — ECR-репозиторий (используется в `infrastructure/`)
-- `modules/eks` — EKS-кластер, node group, OIDC, EBS CSI driver (используется в `infrastructure/`)
-- `modules/rds` — RDS PostgreSQL / Aurora (используется в `infrastructure/`)
-- `modules/jenkins` — Jenkins (Helm) (используется в `platform/`)
-- `modules/argo_cd` — Argo CD (Helm) + Helm-чарт для Application и Repository (используется в `platform/`)
-- `modules/monitoring` — kube-prometheus-stack + metrics-server (используется в `platform/`)
-- `modules/s3-backend` — S3 + DynamoDB для стейтов. **Не используется в текущей конфигурации**: `bootstrap/main.tf` создаёт бакет и таблицу напрямую. Модуль оставлен для справки и возможного рефакторинга `bootstrap/`.
+- `modules/vpc` — VPC, підмережі, Internet Gateway, NAT (використовується в `infrastructure/`)
+- `modules/ecr` — ECR-репозиторій (використовується в `infrastructure/`)
+- `modules/eks` — EKS-кластер, node group, OIDC, EBS CSI driver (використовується в `infrastructure/`)
+- `modules/rds` — RDS PostgreSQL / Aurora (використовується в `infrastructure/`)
+- `modules/jenkins` — Jenkins (Helm) (використовується в `platform/`)
+- `modules/argo_cd` — Argo CD (Helm) + Helm-чарт для Application і Repository (використовується в `platform/`)
+- `modules/monitoring` — kube-prometheus-stack + metrics-server (використовується в `platform/`)
+- `modules/s3-backend` — S3 + DynamoDB для стейтів. **Не використовується в поточній конфігурації**: `bootstrap/main.tf` створює бакет і таблицю напряму. Модуль залишено для довідки та можливого рефакторингу `bootstrap/`.
 
 ## CI/CD
 
-1. Jenkins Job `django-app` использует Pipeline из `Django/Jenkinsfile`:
+1. Jenkins Job `django-app` використовує Pipeline з `Django/Jenkinsfile`:
    - checkout SCM
-   - аутентификация в ECR
-   - сборка образа Kaniko из `Django/Dockerfile`, push в ECR под тегом `BUILD_NUMBER`
-   - обновление `charts/django-app/values.yaml` и push в `final-project`
-2. Argo CD автоматически синхронизирует `charts/django-app` с кластером (Automated, Prune, SelfHeal)
-3. Deployment `django-app` в namespace `django` обновляется с новым образом
+   - автентифікація в ECR
+   - збірка образу Kaniko з `Django/Dockerfile`, push в ECR під тегом `BUILD_NUMBER`
+   - оновлення `charts/django-app/values.yaml` і push у `final-project`
+2. Argo CD автоматично синхронізує `charts/django-app` з кластером (Automated, Prune, SelfHeal)
+3. Deployment `django-app` у namespace `django` оновлюється з новим образом
 
-## Развёртывание
+## Розгортання
 
-> **Перед `terraform apply` в `infrastructure/`** укажите свой IP в `terraform.tfvars`:
+> **Перед `terraform apply` в `infrastructure/`** вкажіть свій IP у `terraform.tfvars`:
 > ```
 > eks_public_access_cidr = "<ваш IP>/32"
 > ```
-> Дефолт `127.0.0.1/32` безопасен, но делает EKS API недоступным с вашей машины.
-> Узнать IP: `curl -s https://checkip.amazonaws.com`
+> Дефолт `127.0.0.1/32` безпечний, але робить EKS API недоступним з вашої машини.
+> Дізнатися IP: `curl -s https://checkip.amazonaws.com`
 
-    # 1. Bootstrap: создаёт S3 bucket и DynamoDB для state
+    # 1. Bootstrap: створює S3 bucket і DynamoDB для state
     cd bootstrap
     terraform init
     terraform apply
 
-    # 2. Infrastructure: backend подключается к созданному bucket
+    # 2. Infrastructure: backend підключається до створеного bucket
     cd ../infrastructure
     terraform init \
       -backend-config="bucket=$(terraform -chdir=../bootstrap output -raw s3_bucket)" \
       -backend-config="dynamodb_table=$(terraform -chdir=../bootstrap output -raw dynamodb_table)"
     terraform apply
 
-    # 3. Platform: тот же bucket, другой key
+    # 3. Platform: той самий bucket, інший key
     cd ../platform
     terraform init \
       -backend-config="bucket=$(terraform -chdir=../bootstrap output -raw s3_bucket)" \
       -backend-config="dynamodb_table=$(terraform -chdir=../bootstrap output -raw dynamodb_table)"
     terraform apply
 
-## Проверка
+## Перевірка
 
     kubectl port-forward svc/jenkins 8080:8080 -n jenkins
     kubectl port-forward svc/argocd-server 8081:80 -n argocd
@@ -73,21 +73,21 @@
     kubectl get pods -n django
     kubectl get hpa -n django
 
-Argo CD работает в insecure-режиме (plain HTTP), поэтому port-forward идёт на порт `80`.
+Argo CD працює в insecure-режимі (plain HTTP), тому port-forward іде на порт `80`.
 
-## Удаление
+## Видалення
 
     cd platform && terraform destroy
     cd ../infrastructure && terraform destroy
 
-    # Перед destroy bootstrap нужно очистить S3-бакет со стейтами:
-    # versioning + непустой бакет не дадут terraform destroy удалить его.
+    # Перед destroy bootstrap потрібно очистити S3-бакет зі стейтами:
+    # versioning + непорожній бакет не дадуть terraform destroy видалити його.
     BUCKET=$(terraform -chdir=../bootstrap output -raw s3_bucket)
 
-    # 1. Удалить текущие объекты
+    # 1. Видалити поточні об'єкти
     aws s3 rm "s3://${BUCKET}" --recursive
 
-    # 2. Удалить все версии объектов и delete markers
+    # 2. Видалити всі версії об'єктів і delete markers
     aws s3api list-object-versions \
       --bucket "${BUCKET}" \
       --output json \
@@ -110,38 +110,38 @@ Argo CD работает в insecure-режиме (plain HTTP), поэтому p
 
     cd bootstrap && terraform destroy
 
-> **Важно:** `terraform destroy` в `bootstrap/` удаляет S3-бакет и DynamoDB, используемые для стейтов. После удаления всей инфраструктуры порядок запуска нужно повторить с `bootstrap/`.
+> **Важливо:** `terraform destroy` в `bootstrap/` видаляє S3-бакет і DynamoDB, що використовуються для стейтів. Після видалення всієї інфраструктури порядок запуску потрібно повторити з `bootstrap/`.
 >
-> `force_destroy = false` в `bootstrap/main.tf` — осознанный выбор: Terraform не удалит бакет с данными автоматически. Очистка выполняется вручную командами выше, чтобы случайный `destroy` не уничтожил state.
+> `force_destroy = false` в `bootstrap/main.tf` — усвідомлений вибір: Terraform не видалить бакет з даними автоматично. Очищення виконується вручну командами вище, щоб випадковий `destroy` не знищив state.
 >
-> Для тестовой среды также включены `skip_final_snapshot = true` и `deletion_protection = false` в RDS — база удаляется без финального снимка. В продакшене эти значения нужно поменять.
+> Для тестового середовища також увімкнено `skip_final_snapshot = true` і `deletion_protection = false` в RDS — база видаляється без фінального знімка. У продакшені ці значення потрібно змінити.
 
-## Мониторинг и автомасштабирование
+## Моніторинг і автомасштабування
 
-- Prometheus собирает метрики с Django (`/metrics/` через `django-prometheus`), узлов и kube-state-metrics
-- Grafana dashboard — стандартный kube-prometheus-stack + метрики Django
-- HPA `django-app` — CPU target 70%, min 2, max 6 реплик
-- ServiceMonitor `django-app-django` (label `release: monitoring`) — обнаружение Django Prometheus'ом из kube-prometheus-stack
+- Prometheus збирає метрики з Django (`/metrics/` через `django-prometheus`), вузлів і kube-state-metrics
+- Grafana dashboard — стандартний kube-prometheus-stack + метрики Django
+- HPA `django-app` — CPU target 70%, min 2, max 6 реплік
+- ServiceMonitor `django-app-django` (label `release: monitoring`) — виявлення Django Prometheus'ом з kube-prometheus-stack
 
-### Проверка метрик и HPA
+### Перевірка метрик і HPA
 
-    # metrics-server должен отдавать метрики (если пусто/ошибка — подождать 1-2 мин после apply)
+    # metrics-server має віддавати метрики (якщо порожньо/помилка — зачекати 1-2 хв після apply)
     kubectl top nodes
     kubectl top pods -n django
 
-    # HPA видит текущую загрузку и реплики
+    # HPA бачить поточне навантаження і репліки
     kubectl get hpa -n django
     kubectl describe hpa django-app -n django
 
-    # ServiceMonitor создан и имеет нужный label
+    # ServiceMonitor створено і має потрібний label
     kubectl get servicemonitor -n django
     kubectl get servicemonitor django-app-django -n django -o jsonpath='{.metadata.labels.release}'
 
-    # Prometheus видит Django target (Status → Targets, job=django-app-django)
+    # Prometheus бачить Django target (Status → Targets, job=django-app-django)
     kubectl port-forward svc/monitoring-kube-prometheus-prometheus 9090:9090 -n monitoring
-    # открыть http://localhost:9090/targets
+    # відкрити http://localhost:9090/targets
 
-Если `kubectl top` не работает — проверь под metrics-server в `kube-system`:
+Якщо `kubectl top` не працює — перевір под metrics-server у `kube-system`:
 
     kubectl get pods -n kube-system | grep metrics-server
     kubectl logs -n kube-system deploy/metrics-server --tail=50
