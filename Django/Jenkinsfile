@@ -60,7 +60,10 @@ spec:
                 container('git') {
                     script {
                         def msg = sh(
-                            script: 'git log -1 --pretty=%s',
+                            script: '''
+                                git config --global --add safe.directory "$WORKSPACE"
+                                git log -1 --pretty=%s
+                            ''',
                             returnStdout: true
                         ).trim()
                         if (msg ==~ /^chore: update image tag to .*/) {
