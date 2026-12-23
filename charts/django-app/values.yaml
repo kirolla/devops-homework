@@ -1,7 +1,7 @@
 replicaCount: 2
 image:
   repository: "856412808082.dkr.ecr.eu-north-1.amazonaws.com/django-app"
-  tag: "19"
+  tag: "22"
   pullPolicy: Always
 service:
   type: ClusterIP
