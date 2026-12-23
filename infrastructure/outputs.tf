@@ -62,3 +62,13 @@ output "db_security_group_id" {
 output "use_aurora" {
   value = module.rds.use_aurora
 }
+
+output "db_user" {
+  value     = module.rds.username
+  sensitive = true
+}
+
+output "db_password" {
+  value     = module.rds.password
+  sensitive = true
+}

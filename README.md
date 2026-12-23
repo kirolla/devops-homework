@@ -65,6 +65,57 @@
       -backend-config="dynamodb_table=$(terraform -chdir=../bootstrap output -raw dynamodb_table)"
     terraform apply
 
+## Підключення Django до RDS
+
+`charts/django-app/values.yaml` містить плейсхолдери в секції `secret`. Реальні значення RDS передаються при деплої з Terraform outputs — **не зберігаються в Git**.
+
+Після `terraform apply` в `infrastructure/` отримайте значення:
+
+    cd infrastructure
+    DB_ENDPOINT=$(terraform output -show-sensitive -raw db_endpoint)
+    DB_NAME=$(terraform output -raw db_name)
+    DB_PORT=$(terraform output -raw db_port)
+    DB_USER=$(terraform output -show-sensitive -raw db_user)
+    DB_PASSWORD=$(terraform output -show-sensitive -raw db_password)
+
+Передайте їх у Helm при встановленні/оновленні Django-чарта:
+
+    helm upgrade --install django-app ./charts/django-app \
+      --namespace django --create-namespace \
+      --set secret.DB_HOST="$DB_ENDPOINT" \
+      --set secret.DB_NAME="$DB_NAME" \
+      --set secret.DB_PORT="$DB_PORT" \
+      --set secret.DB_USER="$DB_USER" \
+      --set secret.DB_PASSWORD="$DB_PASSWORD" \
+      --set secret.DJANGO_SECRET_KEY="$(openssl rand -base64 32)"
+
+> **Безпека:** `db_password` має `sensitive = true` в Terraform outputs — `terraform output` без `-show-sensitive` його не покаже. Пароль не потрапляє в Git, логи чи `values.yaml`. Для продакшену рекомендується External Secrets Operator + AWS Secrets Manager / SSM Parameter Store замість ручного `--set`.
+
+### Перевірка підключення
+
+    kubectl exec -it deploy/django-app -n django -- env | grep DB_
+
+    # TCP connectivity до RDS
+    kubectl exec -it deploy/django-app -n django -- python -c "
+import socket
+s = socket.socket(); s.settimeout(5)
+try:
+    s.connect(('$DB_ENDPOINT', int('$DB_PORT')))
+    print('CONNECTED')
+except Exception as e:
+    print(f'FAILED: {e}')
+finally:
+    s.close()
+"
+
+    # Логи Django на помилки БД
+    kubectl logs deploy/django-app -n django --tail=50 | grep -i "database\|postgres\|connection"
+
+Якщо Django Pod не може підключитися:
+- перевірте, що RDS Security Group дозволяє трафік від EKS Security Group (див. `modules/rds/shared.tf`, `allowed_security_group_ids`)
+- перевірте, що RDS у private subnets і доступна з EKS nodes
+- перевірте, що `DB_HOST` — це endpoint без порту (порт окремо в `DB_PORT`)
+
 ## Перевірка
 
     kubectl port-forward svc/jenkins 8080:8080 -n jenkins

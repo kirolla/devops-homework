@@ -80,3 +80,15 @@ output "use_aurora" {
   description = "Чи створено Aurora (для умовної логіки у викликаючому модулі)"
   value       = var.use_aurora
 }
+
+output "username" {
+  description = "DB master username"
+  value       = var.username
+  sensitive   = true
+}
+
+output "password" {
+  description = "DB master password"
+  value       = var.password
+  sensitive   = true
+}
