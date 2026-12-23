@@ -118,6 +118,30 @@ Argo CD работает в insecure-режиме (plain HTTP), поэтому p
 
 ## Мониторинг и автомасштабирование
 
-- Prometheus собирает метрики с Django (`/metrics` через `django-prometheus`), узлов и kube-state-metrics
+- Prometheus собирает метрики с Django (`/metrics/` через `django-prometheus`), узлов и kube-state-metrics
 - Grafana dashboard — стандартный kube-prometheus-stack + метрики Django
 - HPA `django-app` — CPU target 70%, min 2, max 6 реплик
+- ServiceMonitor `django-app-django` (label `release: monitoring`) — обнаружение Django Prometheus'ом из kube-prometheus-stack
+
+### Проверка метрик и HPA
+
+    # metrics-server должен отдавать метрики (если пусто/ошибка — подождать 1-2 мин после apply)
+    kubectl top nodes
+    kubectl top pods -n django
+
+    # HPA видит текущую загрузку и реплики
+    kubectl get hpa -n django
+    kubectl describe hpa django-app -n django
+
+    # ServiceMonitor создан и имеет нужный label
+    kubectl get servicemonitor -n django
+    kubectl get servicemonitor django-app-django -n django -o jsonpath='{.metadata.labels.release}'
+
+    # Prometheus видит Django target (Status → Targets, job=django-app-django)
+    kubectl port-forward svc/monitoring-kube-prometheus-prometheus 9090:9090 -n monitoring
+    # открыть http://localhost:9090/targets
+
+Если `kubectl top` не работает — проверь под metrics-server в `kube-system`:
+
+    kubectl get pods -n kube-system | grep metrics-server
+    kubectl logs -n kube-system deploy/metrics-server --tail=50
