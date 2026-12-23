@@ -1,5 +1,0 @@
-
-serviceMonitor:
-  enabled: true
-  releaseLabel: monitoring
-  interval: 30s
