@@ -1,7 +1,7 @@
 replicaCount: 2
 image:
   repository: "856412808082.dkr.ecr.eu-north-1.amazonaws.com/django-app"
-  tag: "17"
+  tag: "19"
   pullPolicy: Always
 service:
   type: ClusterIP
@@ -23,7 +23,6 @@ secret:
   DB_PASSWORD: "change-me"
   DB_HOST: "change-me.rds.amazonaws.com"
   DB_PORT: "5432"
-
 serviceMonitor:
   enabled: true
   releaseLabel: monitoring
